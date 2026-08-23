@@ -4,18 +4,12 @@ using ImGuiNET;
 
 public class SceneInspector : InspectorTab
 {
-
-    Dictionary<string, Type> sceneMap = new Dictionary<string, Type>();
-
     private string searchQuery = "";
     private string selectedSceneKey = null;
 
     public SceneInspector() : base("Scene")
     {
-        foreach (Type type in Assembly.GetAssembly(typeof(Scene)).GetTypes().Where(m => m.IsClass && !m.IsAbstract && m.IsSubclassOf(typeof(Scene))))
-        {
-            sceneMap.Add(type.ToString(), type);
-        }
+
     }
 
     protected override void DrawInspectorItems()
@@ -37,7 +31,7 @@ public class SceneInspector : InspectorTab
             // Scrollable selection box (Width: 300px, Height: 200px)
             if (ImGui.BeginChild("SceneList", new Vector2(300, 200)))
             {
-                foreach (KeyValuePair<string, Type> kvp in sceneMap)
+                foreach (KeyValuePair<string, Type> kvp in SceneManager.SceneMap)
                 {
                     string sceneName = kvp.Key;
                     Type sceneType = kvp.Value;

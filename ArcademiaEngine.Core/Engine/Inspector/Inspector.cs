@@ -16,7 +16,7 @@ public struct InspectorMessage
     public MessageLevel level;
 }
 
-static class Inspector
+public static class Inspector
 {
     // State variables
     public static bool Initialised = false;

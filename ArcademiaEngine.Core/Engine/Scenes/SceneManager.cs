@@ -1,7 +1,11 @@
+using System.Reflection;
+
 public static class SceneManager
 {
     static Scene currentScene;
     static Scene? nextScene;
+
+    public static Dictionary<string, Type> SceneMap { get; private set; } = new Dictionary<string, Type>();
 
 
     public static void Update()
@@ -32,5 +36,16 @@ public static class SceneManager
     public static Scene GetScene()
     {
         return currentScene;
+    }
+
+    public static void LoadAssemblyIntoSceneMap(Assembly assembly)
+    {
+        var sceneTypes = assembly.GetTypes()
+                .Where(m => m.IsClass && !m.IsAbstract && m.IsSubclassOf(typeof(Scene)));
+
+        foreach (Type type in sceneTypes)
+        {
+            SceneMap.Add(type.ToString(), type); // or type.Name
+        }
     }
 }

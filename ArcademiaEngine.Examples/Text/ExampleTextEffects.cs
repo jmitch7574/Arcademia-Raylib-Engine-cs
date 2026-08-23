@@ -35,7 +35,7 @@ public class ExampleTextEffects : Scene, ISceneInspector
 
     public ExampleTextEffects() : base("ExampleTextEffects")
     {
-        vp = new Viewport(1280, 720);
+        vp = new Viewport(640, 360);
 
         Jersey = Raylib.LoadFontEx("Resources/fonts/jersey_10.ttf", 80, null, 0);
 

@@ -1,6 +1,6 @@
 using Raylib_cs;
 
-class RaylibLogo : Scene
+public class RaylibLogo : Scene
 {
     private Color BackgroundColor = Color.Black;
     private Color ForegroundColor = Color.White;

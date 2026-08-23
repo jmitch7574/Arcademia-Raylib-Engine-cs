@@ -2,46 +2,50 @@
 using ArcademiaEngine.Core;
 using Raylib_cs;
 
-namespace DesktopApp
+namespace ArcademiaEngine.Desktop;
+
+public class Program
 {
-    public class Program
+    [STAThread]
+    public static void Main(string[] args)
     {
-        [STAThread]
-        public static void Main(string[] args)
-        {
-            bool useImGui = false;
-            bool isArcademia = false;
+        bool useImGui = false;
+        bool isArcademia = false;
 
 #if DEBUG
-            useImGui = true;
+        useImGui = true;
 #endif
 
 #if ARCADEMIA
             isArcademia = true;
 #endif
 
-            const int width = 1920;
-            const int height = 1080;
+        const int width = 1920;
+        const int height = 1080;
 
-            // Initialize desktop window
+        // Initialize desktop window
 #if RELEASE
             Raylib.InitWindow(Raylib.GetMonitorWidth(Raylib.GetCurrentMonitor()), Raylib.GetMonitorHeight(Raylib.GetCurrentMonitor()), CONTSANTS.GAME_NAME);
 #else
-            Raylib.InitWindow(width, height, CONTSANTS.GAME_NAME);
+        Raylib.InitWindow(width, height, CONTSANTS.GAME_NAME);
 #endif
-            Raylib.SetTargetFPS(60);
+        Raylib.SetTargetFPS(60);
 
-            // Initialize our shared game core
-            Launcher.Init(new LauncherConfig { EnableImGui = useImGui, IsWeb = false, IsArcademia = isArcademia });
+        // Initialize our shared game core
+        Launcher.Init(new LauncherConfig { EnableImGui = useImGui, IsWeb = false, IsArcademia = isArcademia });
 
-            // Native blocking loop: tightly runs execution cycles
-            while (!Raylib.WindowShouldClose())
-            {
-                Launcher.Tick();
-            }
+#if DEBUG
+        SceneManager.LoadAssemblyIntoSceneMap(typeof(Program).Assembly);            // Load Own Assembly
+        SceneManager.LoadAssemblyIntoSceneMap(typeof(EasingsPlayground).Assembly);  // Grab a random example scene to get its assembly
+#endif
 
-            Raylib.CloseWindow();
-            Launcher.Shutdown();
+        // Native blocking loop: tightly runs execution cycles
+        while (!Raylib.WindowShouldClose())
+        {
+            Launcher.Tick();
         }
+
+        Raylib.CloseWindow();
+        Launcher.Shutdown();
     }
 }
