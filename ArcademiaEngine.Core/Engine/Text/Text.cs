@@ -18,8 +18,6 @@ public struct TextSettings
     public Color Color;
     public Alignment HorizontalAlignment;
     public Alignment VerticalAlignment;
-    public float GlowRadius = 1.0f;
-    public float GlowStrength = 1f;
 
     public TextSettings()
     {

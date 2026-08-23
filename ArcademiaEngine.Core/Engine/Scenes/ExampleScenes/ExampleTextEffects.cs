@@ -21,12 +21,14 @@ public class ExampleTextEffects : Scene, ISceneInspector
     {
         {"Color:", """<color value="#ff0000">red</color> <color value="#00ff00">green</color> <color value="#0000ff">blue</color>"""},
         {"Fade:", $"""<fade InTime="0" OutTime="{TransitionDurations}">Let there be fading</fade>"""},
-        {"Glow:", $"""<glow>Shine!!! <color value="#ff0000">all the colours!!!</color></glow>"""},
+        {"Glow:", $"""<glow Strength="1.5">Shine!!! <color value="#ff0000">all the colours!!!</color></glow>"""},
         {"Item:", """Bring me <item>five billion monies</item>"""},
+        {"Outline:", """I love being <outline color="#ff0000">OUTLINED TEXT!!!!</outline> but what if I had a <outline Size="5" color="#0000ff">BIG BLUE OUTLINE</outline>"""},
         {"Rainbow:", """<rainbow>rainbows!!!</rainbow> and <rainbow Speed="0.5" Sat="0.2" Val="0.8">pastel rainbows!!!!</rainbow>"""},
-        {"Sparkle:", """<sparkle Freq="10" Colors="#d50000, #a04800, #570000">Villains</sparkle> and <sparkle Freq="10" Colors="#000f84, #00aeff, #00e1ff">Heroes</sparkle>"""},
+        {"Sparkle:", """<sparkle Freq="10" Colors="#d50000, #a04800, #570000">Villains</sparkle> and <sparkle Freq="5" Colors="#000f84, #00aeff, #00e1ff">Heroes</sparkle>"""},
+        {"Sparkle (Outline):", """<outline color="#d50000"><sparkle Freq="10" Colors="#d50000, #a04800, #570000">Villains</sparkle></outline> and <outline color="#00e1ff"><sparkle Freq="5" Colors="#000f84, #00aeff, #00e1ff">Heroes</sparkle></outline>"""},
         {"Wave:", "<wave>im waving wave back</wave>"},
-        {"Everything:", """<rainbow Speed="0.5" Sat="0.2" Val="0.8"><wave><glow>The Everything Text</glow></wave></rainbow>"""},
+        {"Everything:", """<rainbow Speed="0.5" Sat="0.2" Val="0.8"><wave><glow Strength="1.5">The Everything Text</glow></wave></rainbow>"""},
     };
 
     readonly List<RichText> TextObjects = [];
@@ -43,8 +45,7 @@ public class ExampleTextEffects : Scene, ISceneInspector
             Font = Jersey,
             Color = Color.Gray,
             HorizontalAlignment = Alignment.End,
-            VerticalAlignment = Alignment.Middle,
-            GlowStrength = 2.0f
+            VerticalAlignment = Alignment.Middle
         };
         RightTextSettings = LeftTextSettings with { Color = Color.White, HorizontalAlignment = Alignment.Start };
 
@@ -53,14 +54,14 @@ public class ExampleTextEffects : Scene, ISceneInspector
         int alignLeft = 150;
         int alignRight = 160;
 
-        void Increment() => currentY += 45;
+        void Increment() => currentY += 25;
         Vector2 GetPosLeft() => new(alignLeft, currentY);
         Vector2 GetPosRight() => new(alignRight, currentY);
 
         foreach (KeyValuePair<string, string> effect in Items)
         {
             TextObjects.Add(new(effect.Key, GetPosLeft(), LeftTextSettings));
-            TextObjects.Add(new(effect.Value, GetPosRight(), RightTextSettings, vp));
+            TextObjects.Add(new(effect.Value, GetPosRight(), RightTextSettings, new Vector2(vp.Width, vp.Height)));
             Increment();
         }
 

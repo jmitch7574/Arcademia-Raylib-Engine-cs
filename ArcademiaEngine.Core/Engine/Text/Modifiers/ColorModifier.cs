@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using Raylib_cs;
 
 namespace ArcademiaEngine.Core.Engine.Text.Modifiers;
@@ -53,5 +54,15 @@ public class ColorModifier : TextEffect
         }
 
         return new Color(255, 255, 255);
+    }
+
+    public static Vector4 ColorToVector4(Color color)
+    {
+        return new Vector4(
+            color.R / 255.0f,
+            color.G / 255.0f,
+            color.B / 255.0f,
+            color.A / 255.0f
+        );
     }
 }
