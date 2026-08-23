@@ -25,8 +25,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <NativeFileReference Include="wasm\native\raylib.a" />
-    <WasmFilesToIncludeInFileSystem Include="Resources\**\*.*" TargetPath="Resources\%(RecursiveDir)\%(Filename)%(Extension)" />
+    <NativeFileReference Include="wasm/native/raylib.a" />
+    <Content Include="../Resources/**" Link="Resources/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <WasmFilesToIncludeInFileSystem Include="../Resources/**" TargetPath="Resources/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">

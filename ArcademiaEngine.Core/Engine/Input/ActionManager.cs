@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ArcademiaEngine.Core;
+using ArcademiaEngine.Core.Utils;
 using Raylib_cs;
 
 public class ButtonAction
@@ -33,30 +34,25 @@ public class ActionMap
     public Dictionary<string, AxisAction> AxisActions { get; set; } = [];
     public Dictionary<string, VectorAction> VectorActions { get; set; } = [];
 
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        WriteIndented = true,
-        Converters = { new JsonStringEnumConverter() } // Automatically handles lists/arrays of enums
-    };
-
     public static void Save()
     {
-        string json = JsonSerializer.Serialize(LoadedMap, Options);
-        File.WriteAllText(Resources.GetResourcePath(path), json);
+        string json = JsonSerializer.Serialize(LoadedMap, GameJsonContext.Default.ActionMap);
+        File.WriteAllText(Resources.GetPath(path), json);
     }
 
     public static void Load()
     {
-        if (!File.Exists(Resources.GetResourcePath(path)))
+        if (!File.Exists(Resources.GetPath(path)))
         {
             LoadedMap = new();
             return;
         }
 
-        using StreamReader r = new(Resources.GetResourcePath(path));
+        using StreamReader r = new(Resources.GetPath(path));
 
         string json = r.ReadToEnd();
-        LoadedMap = JsonSerializer.Deserialize<ActionMap>(json, Options);
+
+        LoadedMap = JsonSerializer.Deserialize(json, GameJsonContext.Default.ActionMap);
     }
 
     public static ButtonAction GetButtonAction(string actionName)
