@@ -38,8 +38,6 @@ public class RichText
     /// </summary>
     private List<RichChar> RichCharacters = [];
 
-    private Vector2? ParentViewportSize;
-
     /// <summary>
     /// How long this rich text has been processing.
     /// </summary>
@@ -55,6 +53,51 @@ public class RichText
         GLOW        // Glow Text Colour
     }
 
+    // Text Info
+
+    /// <summary>
+    /// The extra space between characters
+    /// </summary>
+    float Spacing => Settings.FontSize / 10f;
+
+    /// <summary>
+    /// The Rich Characters split into Lines
+    /// </summary>
+    List<List<RichChar>> Lines
+    {
+        get
+        {
+            List<List<RichChar>> lines = new();
+            List<RichChar> currentLine = new();
+            foreach (var rc in RichCharacters)
+            {
+                if (rc.Character == '\n')
+                {
+                    lines.Add(currentLine);
+                    currentLine = new();
+                }
+                else
+                {
+                    currentLine.Add(rc);
+                }
+            }
+
+            if (currentLine.Count > 0) lines.Add(currentLine);
+
+            return lines;
+        }
+    }
+
+    /// <summary>
+    /// Total Height of the text block
+    /// </summary>
+    float TotalHeight => Lines.Count * Settings.FontSize + (Lines.Count - 1) * Spacing;
+
+    /// <summary>
+    /// The Size of all the Viewports in this RichText
+    /// </summary>
+    private Vector2 ViewportSize;
+
     // Text Glow Pass Variables
     private Shader GlowShader;
     private Dictionary<GlowModifier, Viewport> GlowPasses = [];
@@ -63,12 +106,14 @@ public class RichText
     private Shader OutlineShader;
     private Dictionary<OutlineModifier, Viewport> OutlinePasses = [];
 
-    public RichText(string text, Vector2 position, TextSettings settings, Vector2? parentViewportSize = null)
+    // Main Drawing Viewport
+    private Viewport MainViewport;
+
+    public RichText(string text, Vector2 position, TextSettings settings)
     {
         Text = text;
         Position = position;
         Settings = settings;
-        ParentViewportSize = parentViewportSize;
 
         GlowShader = Raylib.LoadShader("", $"{Resources.GetResourcePath()}/shaders/text_glow.fs");
         OutlineShader = Raylib.LoadShader("", $"{Resources.GetResourcePath()}/shaders/text_outline.fs");
@@ -87,10 +132,8 @@ public class RichText
     /// </summary>
     private void UpdatePassData()
     {
-        if (ParentViewportSize == null) return;
-
-        int viewportX = (int)ParentViewportSize.Value.X;
-        int viewportY = (int)ParentViewportSize.Value.Y;
+        int viewportX = Raylib.GetScreenWidth();
+        int viewportY = Raylib.GetScreenHeight();
 
         List<GlowModifier> UniqueGlowModifiers = RichCharacters.SelectMany(rc => rc.ActiveEffects).OfType<GlowModifier>().Distinct().ToList();
         List<OutlineModifier> UniqueOutlineModifiers = RichCharacters.SelectMany(rc => rc.ActiveEffects).OfType<OutlineModifier>().Distinct().ToList();
@@ -100,13 +143,48 @@ public class RichText
 
         foreach (GlowModifier mod in UniqueGlowModifiers)
         {
-            GlowPasses[mod] = new Viewport(viewportX, viewportY);
+            GlowPasses[mod] = new(viewportX, viewportY);
         }
 
         foreach (OutlineModifier mod in UniqueOutlineModifiers)
         {
-            OutlinePasses[mod] = new Viewport(viewportX, viewportY);
+            OutlinePasses[mod] = new(viewportX, viewportY);
         }
+
+        MainViewport = new(viewportX, viewportY);
+
+        ViewportSize = new(viewportX, viewportY);
+    }
+
+    /// <summary>
+    /// Draw to all necessary viewports before 
+    /// </summary>
+    public void ViewportDraw()
+    {
+        Raylib.SetTextureFilter(Settings.Font.Texture, TextureFilter.Point);
+
+        // Calculate Lifetime
+        Lifetime += Raylib.GetFrameTime();
+
+        foreach (var glowPass in GlowPasses)
+        {
+            glowPass.Value.Begin();
+            DrawPass(glowPass.Key);
+            glowPass.Value.End();
+
+
+        }
+
+        foreach (var outlinePass in OutlinePasses)
+        {
+            outlinePass.Value.Begin();
+            DrawPass(outlinePass.Key);
+            outlinePass.Value.End();
+        }
+
+        MainViewport.Begin();
+        DrawPass();
+        MainViewport.End();
     }
 
     /// <summary>
@@ -114,47 +192,15 @@ public class RichText
     /// </summary>
     public void Draw()
     {
-        Raylib.SetTextureFilter(Settings.Font.Texture, TextureFilter.Point);
-        float spacing = MathF.Floor(Settings.FontSize / 10f);
-
-        // Split Rich Characters into lines
-        List<List<RichChar>> lines = new();
-        List<RichChar> currentLine = new();
-
-        // Calculate Lifetime
-        Lifetime += Raylib.GetFrameTime();
-
-        foreach (var rc in RichCharacters)
-        {
-            if (rc.Character == '\n')
-            {
-                lines.Add(currentLine);
-                currentLine = new();
-            }
-            else
-            {
-                currentLine.Add(rc);
-            }
-        }
-        if (currentLine.Count > 0) lines.Add(currentLine);
-
-        // Calculate the top Y position of the text block
-        float totalHeight = lines.Count * Settings.FontSize + (lines.Count - 1) * spacing;
-        float blockStartY = Settings.VerticalAlignment switch
-        {
-            Alignment.Start => Position.Y,
-            Alignment.Middle => Position.Y - (totalHeight / 2f),
-            Alignment.End => Position.Y - totalHeight,
-            _ => Position.Y
-        };
-
+        Rectangle destRect = new Rectangle(
+            Position.X - ViewportSize.X / 2f,
+            Position.Y - ViewportSize.Y / 2f,
+            ViewportSize.X,
+            ViewportSize.Y
+        );
 
         foreach (var glowPass in GlowPasses)
         {
-            glowPass.Value.Begin();
-            DrawPass(lines, totalHeight, blockStartY, spacing, glowPass.Key);
-            glowPass.Value.End();
-
             int glowRadiusLoc = Raylib.GetShaderLocation(GlowShader, "glowRadius");
             Raylib.SetShaderValue(GlowShader, glowRadiusLoc, glowPass.Key.Radius, ShaderUniformDataType.Float);
 
@@ -166,16 +212,15 @@ public class RichText
             Raylib.SetShaderValue(GlowShader, renderSizeLoc, size, ShaderUniformDataType.Vec2);
 
             Raylib.BeginShaderMode(GlowShader);
-            glowPass.Value.Draw();
+            Viewport vp = glowPass.Value;
+            Raylib.DrawTexturePro(vp.RenderTexture.Texture,
+                new Rectangle(0, 0, vp.Width, -vp.Height),
+                destRect, Vector2.Zero, 0, Color.White);
             Raylib.EndShaderMode();
         }
 
         foreach (var outlinePass in OutlinePasses)
         {
-            outlinePass.Value.Begin();
-            DrawPass(lines, totalHeight, blockStartY, spacing, outlinePass.Key);
-            outlinePass.Value.End();
-
             int outlineSizeLoc = Raylib.GetShaderLocation(OutlineShader, "outlineSize");
             Raylib.SetShaderValue(OutlineShader, outlineSizeLoc, outlinePass.Key.Size, ShaderUniformDataType.Float);
 
@@ -187,47 +232,59 @@ public class RichText
             Raylib.SetShaderValue(OutlineShader, renderSizeLoc, size, ShaderUniformDataType.Vec2);
 
             Raylib.BeginShaderMode(OutlineShader);
-            outlinePass.Value.Draw();
+            Viewport vp = outlinePass.Value;
+            Raylib.DrawTexturePro(vp.RenderTexture.Texture,
+                new Rectangle(0, 0, vp.Width, -vp.Height),
+                destRect, Vector2.Zero, 0, Color.White);
             Raylib.EndShaderMode();
         }
 
-        DrawPass(lines, totalHeight, blockStartY, spacing);
+        Raylib.DrawTexturePro(MainViewport.RenderTexture.Texture,
+            new Rectangle(0, 0, MainViewport.Width, -MainViewport.Height),
+            destRect, Vector2.Zero, 0, Color.White);
     }
 
     /// <summary>
     /// Draw all characters.
     /// </summary>
-    /// <param name="lines">Rich Character lines to draw.</param>
-    /// <param name="totalHeight">Total height of the body.</param>
-    /// <param name="blockStartY">Y position the pass starts at.</param>
-    /// <param name="spacing">Text Spacing.</param>
     /// <param name="targetEffect">Target rich characters with this specific text effect, if null then draw every character.</param>
-    private void DrawPass(List<List<RichChar>> lines, float totalHeight, float blockStartY, float spacing, TextEffect? targetEffect = null)
+    private void DrawPass(TextEffect? targetEffect = null)
     {
         // Index Tracking
         int globalCharIndex = 0;
         int totalChars = RichCharacters.Count;
 
         // Iterate through each line
-        for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++)
+        for (int lineIndex = 0; lineIndex < Lines.Count; lineIndex++)
         {
-            List<RichChar> line = lines[lineIndex];
+            List<RichChar> line = Lines[lineIndex];
 
             // Measure line width
             string lineText = new string(line.Select(c => c.Character).ToArray());
-            Vector2 lineSize = Raylib.MeasureTextEx(Settings.Font, lineText, Settings.FontSize, spacing);
+            Vector2 lineSize = Raylib.MeasureTextEx(Settings.Font, lineText, Settings.FontSize, Spacing);
 
-            // Calculate Line Position
+            // Anchor is always the viewport's own center — never Position
+            float originX = ViewportSize.X / 2f;
+            float originY = ViewportSize.Y / 2f;
+
             float currentX = Settings.HorizontalAlignment switch
             {
-                Alignment.Start => Position.X,
-                Alignment.Middle => Position.X - (lineSize.X / 2f),
-                Alignment.End => Position.X - lineSize.X,
-                _ => Position.X
+                Alignment.Start => originX,
+                Alignment.Middle => originX - (lineSize.X / 2f),
+                Alignment.End => originX - lineSize.X,
+                _ => originX
+            };
+
+            float blockStartY = Settings.VerticalAlignment switch
+            {
+                Alignment.Start => originY,
+                Alignment.Middle => originY - (TotalHeight / 2f),
+                Alignment.End => originY - TotalHeight,
+                _ => originY
             };
 
             // Offset Y by line index
-            float currentY = blockStartY + (lineIndex * (Settings.FontSize + spacing));
+            float currentY = blockStartY + (lineIndex * (Settings.FontSize + Spacing));
 
             // Iterate and draw characters
             for (int c = 0; c < line.Count; c++)
@@ -275,14 +332,14 @@ public class RichText
                         singleCharStr,
                         drawPos,
                         Settings.FontSize,
-                        spacing,
+                        Spacing,
                         fx.Color with { A = (byte)fx.Alpha }
                     );
                 }
 
                 // Move X along by character width
-                float charWidth = Raylib.MeasureTextEx(Settings.Font, singleCharStr, Settings.FontSize, spacing).X;
-                currentX += charWidth + spacing;
+                float charWidth = Raylib.MeasureTextEx(Settings.Font, singleCharStr, Settings.FontSize, Spacing).X;
+                currentX += charWidth + Spacing;
 
                 globalCharIndex++;
             }

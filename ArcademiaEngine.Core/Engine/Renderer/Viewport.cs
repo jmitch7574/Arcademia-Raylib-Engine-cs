@@ -3,7 +3,7 @@ using Raylib_cs;
 
 public class Viewport
 {
-    private RenderTexture2D RenderTexture;
+    public RenderTexture2D RenderTexture { get; private set; }
 
     public int Width => RenderTexture.Texture.Width;
     public int Height => RenderTexture.Texture.Height;

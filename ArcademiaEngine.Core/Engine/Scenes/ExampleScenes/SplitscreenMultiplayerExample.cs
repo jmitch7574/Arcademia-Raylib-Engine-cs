@@ -1,4 +1,5 @@
 using System.Numerics;
+using ArcademiaEngine.Core.Engine.Text;
 using Raylib_cs;
 
 /// Split Screen Example - Arcademia Engine
@@ -20,9 +21,10 @@ public class SplitscreenMultiplayerExample : Scene
             position = new(200, 200);
             camera = new Camera2D();
             camera.Zoom = 1;
+            viewport = new(640, 360);
         }
         public Vector2 position;
-        public RenderTexture2D rt;
+        public Viewport viewport;
         public Rectangle divide;
         public Camera2D camera;
     }
@@ -36,6 +38,8 @@ public class SplitscreenMultiplayerExample : Scene
     List<SplitscreenExamplePlayer> players;
     int previousPlayerCount = -1;
 
+    RichText test;
+
     public SplitscreenMultiplayerExample() : base("SplitscreenMultiplayerExample")
     {
         // Initialise our players
@@ -47,6 +51,14 @@ public class SplitscreenMultiplayerExample : Scene
 
         // Set input to listening so players can join
         InputManager.IsListening = true;
+
+        test = new("""<wave><outline color="#000000">Hello there</outline></wave>""", new Vector2(50, 50), new TextSettings
+        {
+            FontSize = 10,
+            Color = Color.White,
+            HorizontalAlignment = Alignment.Middle,
+            VerticalAlignment = Alignment.Middle
+        });
     }
 
     protected override void Update()
@@ -86,10 +98,6 @@ public class SplitscreenMultiplayerExample : Scene
             // While there are still divides to be assigned
             while (assignments < divides.Count)
             {
-                // Reset everyone's render texture
-                Raylib.UnloadRenderTexture(players[index].rt);
-                players[index].rt = new RenderTexture2D();
-
                 // Don't assign divides to inactive players
                 if (!InputManager.Players[index].IsActive)
                 {
@@ -98,7 +106,7 @@ public class SplitscreenMultiplayerExample : Scene
                 }
 
                 // Assign divide and create new render texture with divide's dimensions
-                players[index].rt = Raylib.LoadRenderTexture((int)divides[0].Width, (int)divides[0].Height);
+                players[index].viewport = new((int)divides[0].Width, (int)divides[0].Height);
                 players[index].divide = divides[assignments];
 
                 index++;
@@ -111,6 +119,8 @@ public class SplitscreenMultiplayerExample : Scene
 
     public override void Draw()
     {
+        test.ViewportDraw();
+
         // Don't draw if there are no players
         if (previousPlayerCount == 0) return;
 
@@ -124,7 +134,7 @@ public class SplitscreenMultiplayerExample : Scene
             }
 
             // Begin drawing in active player's render texture
-            Raylib.BeginTextureMode(players[i].rt);
+            players[i].viewport.Begin();
             Raylib.ClearBackground(Color.White);
             Raylib.BeginMode2D(players[i].camera);
 
@@ -139,6 +149,8 @@ public class SplitscreenMultiplayerExample : Scene
                 Raylib.DrawLineEx(new Vector2(0, y * TILE_SIZE),
                            new Vector2(LEVEL_WIDTH * TILE_SIZE, y * TILE_SIZE), 2, Color.Gray);
             }
+
+            test.Draw();
 
             // Draw other players faded
             for (int j = 0; j < InputManager.MAX_PLAYERS; j++)
@@ -160,7 +172,7 @@ public class SplitscreenMultiplayerExample : Scene
             Raylib.DrawRectangleLinesEx(new Rectangle(0, 0, (int)players[i].divide.Width, (int)players[i].divide.Height), 5, InputManager.Players[i].GetColour());
             Raylib.DrawText($"P{i + 1}", 10, 10, 30, InputManager.Players[i].GetColour());
 
-            Raylib.EndTextureMode();
+            players[i].viewport.End();
         }
 
         // Draw divides to scene's viewport
@@ -173,7 +185,7 @@ public class SplitscreenMultiplayerExample : Scene
                 continue;
             }
 
-            Raylib.DrawTexturePro(players[i].rt.Texture, new Rectangle(0, 0, players[i].divide.Width, -players[i].divide.Height), players[i].divide, Vector2.Zero, 0, Color.White);
+            players[i].viewport.Draw(players[i].divide);
         }
         viewport.End();
         viewport.Draw();

@@ -61,15 +61,18 @@ public class ExampleTextEffects : Scene, ISceneInspector
         foreach (KeyValuePair<string, string> effect in Items)
         {
             TextObjects.Add(new(effect.Key, GetPosLeft(), LeftTextSettings));
-            TextObjects.Add(new(effect.Value, GetPosRight(), RightTextSettings, new Vector2(vp.Width, vp.Height)));
+            TextObjects.Add(new(effect.Value, GetPosRight(), RightTextSettings));
             Increment();
         }
-
-
     }
 
     public override void Draw()
     {
+        foreach (RichText textObject in TextObjects)
+        {
+            textObject.ViewportDraw();
+        }
+
         vp.Begin();
         Raylib.ClearBackground(Color.Black);
 
