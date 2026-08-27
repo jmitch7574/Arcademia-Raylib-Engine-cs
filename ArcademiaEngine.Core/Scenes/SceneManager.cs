@@ -11,7 +11,7 @@ public static class SceneManager
     /// The currently active scene.
     /// </summary>
     /// <returns></returns>
-    static Scene currentScene = new RaylibLogo();
+    static Scene currentScene;
 
     /// <summary>
     /// Holds the next scene once a scene swap is requested.

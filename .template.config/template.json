@@ -6,9 +6,41 @@
         "Raylib",
         "WebAssembly"
     ],
+    "tags": {
+        "language": "C#",
+        "type": "project"
+    },
     "name": "Arcademia Game Engine Template",
     "identity": "ArcademiaEngine.Template",
-    "shortName": "arcademia",
+    "shortName": "arcademia-raylib",
     "sourceName": "ArcademiaEngine",
-    "preferNameDirectory": true
+    "preferNameDirectory": true,
+    "sources": [
+        {
+            "modifiers": [
+                {
+                    "exclude": [
+                        "**/bin/**",
+                        "**/obj/**",
+                        "**/.vs/**",
+                        "**/node_modules/**",
+                        "**/.git/**",
+                        ".vscode/settings.json"
+                    ]
+                }
+            ]
+        }
+    ],
+    "specialCustomOperations": {
+        "**/*.cs": {
+            "operations": [
+                {
+                    "type": "conditional",
+                    "configuration": {
+                        "action": "off"
+                    }
+                }
+            ]
+        }
+    }
 }
