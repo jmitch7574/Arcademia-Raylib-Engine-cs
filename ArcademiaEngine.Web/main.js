@@ -10,7 +10,7 @@ const exports = await getAssemblyExports(config.mainAssemblyName);
 dotnet.instance.Module['canvas'] = document.getElementById('canvas');
 
 function mainLoop() {
-    exports.WebApp.Program.UpdateFrame();
+    exports.ArcademiaEngine.Web.Program.UpdateFrame();
     window.requestAnimationFrame(mainLoop);
 }
 
