@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Raylib-cs\Raylib-cs.csproj" />
     <ProjectReference Include="..\ArcademiaEngine.Core\ArcademiaEngine.Core.csproj" />
+    <ProjectReference Include="..\ArcademiaEngine.Game\ArcademiaEngine.Game.csproj" />
   </ItemGroup>
 
   <ItemGroup>

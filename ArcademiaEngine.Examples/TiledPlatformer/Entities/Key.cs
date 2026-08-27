@@ -1,24 +1,46 @@
 using System.Numerics;
-using ArcademiaEngine.Core.Utils;
+
+using ArcademiaEngine.Core;
+
 using DotTiled;
+
 using Raylib_cs;
 
 namespace ArcademiaEngine.Examples.TiledPlatformer;
 
+/// <summary>
+/// Entity which can be collected by the player to unlock the level exit.
+/// </summary>
 public class Key : Entity
 {
-    private RectangleCollider Collider;
+    /// <summary>
+    /// The key's collider
+    /// </summary>
+    private readonly RectangleCollider collider;
 
+    /// <summary>
+    /// The Door-Key ID read from the TMX map.
+    /// </summary>
     public int DoorID;
+
+    /// <summary>
+    /// A list of doors with the same DoorID as this key that will be opened when this key is collected.
+    /// </summary>
     public List<Door> Doors = [];
 
-    bool Collected;
+    /// <summary>
+    /// Has this key been collected.
+    /// </summary>
+    bool collected;
 
-    Texture2D KeyTex;
+    /// <summary>
+    /// Key Texture.
+    /// </summary>
+    Texture2D keyTex;
 
-    public Key(CollisionWorld world, DotTiled.Object tileObject) : base(world, tileObject)
+    public Key(CollisionWorld world, DotTiled.Object tileObject)
     {
-        Collider = new RectangleCollider(
+        collider = new RectangleCollider(
             new Rectangle(tileObject.X, tileObject.Y, 8, 8),
             CollisionLayer.Key,
             CollisionLayer.Player,
@@ -29,12 +51,12 @@ public class Key : Entity
 
         DoorID = tileObject.GetProperty<IntProperty>("id").Value;
 
-        KeyTex = Raylib.LoadTexture(Resources.GetPath("engine/examples/TiledPlatformer/key.png"));
+        keyTex = Raylib.LoadTexture(Resources.GetPath("engine/examples/TiledPlatformer/key.png"));
     }
 
     ~Key()
     {
-        Raylib.UnloadTexture(KeyTex);
+        Raylib.UnloadTexture(keyTex);
     }
 
     public override void Update()
@@ -45,29 +67,35 @@ public class Key : Entity
 
     public override void Draw()
     {
-        if (Collected) return;
+        if (collected) return;
         Raylib.DrawTexturePro(
-            KeyTex,
+            keyTex,
             new Rectangle(0, 0, 8, 8),
-            new Rectangle((int)Position.X, (int)Position.Y, (int)Collider.Rect.Width, (int)Collider.Rect.Height),
+            new Rectangle((int)Position.X, (int)Position.Y, (int)collider.Rect.Width, (int)collider.Rect.Height),
             Vector2.Zero,
             0,
             Color.White
         );
     }
 
+    /// <summary>
+    /// Check to see if this key has collided with a player.
+    /// </summary>
     public void HandleCollisions()
     {
-        List<RectangleCollider> players = Collider.GetWorld().GetCollidersInLayer(CollisionLayer.Player);
+        // Collect all entities in player layer.
+        List<RectangleCollider> players = collider.World.GetCollidersInLayer(CollisionLayer.Player);
 
         foreach (var player in players)
         {
-            CollisionInfo? hit = Collider.IsColliding(player);
+            // Check collision with each player.
+            CollisionInfo? hit = collider.IsColliding(player);
             if (!hit.HasValue) continue;
 
             if (player.GetOwner(out Player p))
             {
-                Collected = true;
+                // Set this key as collected and open all connected doors.
+                collected = true;
                 foreach (Door door in Doors)
                 {
                     door.Open = true;

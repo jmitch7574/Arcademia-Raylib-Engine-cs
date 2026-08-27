@@ -1,24 +1,46 @@
 using System.Numerics;
-using ArcademiaEngine.Core.Utils;
+
+using ArcademiaEngine.Core;
+
 using DotTiled;
+
 using Raylib_cs;
 
 namespace ArcademiaEngine.Examples.TiledPlatformer;
 
+/// <summary>
+/// Static entity which bouncnes the player upwards when contact is made.
+/// </summary>
 public class Spring : Entity
 {
-    public const float DEFAULT_STRENGTH = 120.0f;
+    /// <summary>
+    /// Backup value in case the Tiled object does not contain a strength property.
+    /// </summary>
+    public const float DefaultStrength = 120.0f;
 
-    private RectangleCollider Collider;
-    private float Strength;
+    /// <summary>
+    /// Spring Collider.
+    /// </summary>
+    private readonly RectangleCollider collider;
 
-    float BounceTimer = 999;
+    /// <summary>
+    /// The upwards velocity of the Player after the collision occurs.
+    /// </summary>
+    private readonly float strength;
 
-    Texture2D SpringTex;
+    /// <summary>
+    /// Time since bounce last occured.
+    /// </summary>
+    float bounceTimer = 999;
 
-    public Spring(CollisionWorld world, DotTiled.Object tileObject) : base(world, tileObject)
+    /// <summary>
+    /// Spring Sprite.
+    /// </summary>
+    Texture2D springTex;
+
+    public Spring(CollisionWorld world, DotTiled.Object tileObject)
     {
-        Collider = new RectangleCollider(
+        collider = new RectangleCollider(
             new Rectangle(tileObject.X, tileObject.Y, 8, 8),
             CollisionLayer.Spring,
             CollisionLayer.Player,
@@ -27,40 +49,40 @@ public class Spring : Entity
         );
         Position = new Vector2(tileObject.X, tileObject.Y);
 
-        Strength = tileObject.GetProperty<FloatProperty>("strength").Value;
+        strength = tileObject.GetProperty<FloatProperty>("strength").Value;
 
-        SpringTex = Raylib.LoadTexture(Resources.GetPath("engine/examples/TiledPlatformer/spring.png"));
+        springTex = Raylib.LoadTexture(Resources.GetPath("engine/examples/TiledPlatformer/spring.png"));
     }
 
     ~Spring()
     {
-        Raylib.UnloadTexture(SpringTex);
+        Raylib.UnloadTexture(springTex);
     }
 
     public override void Update()
     {
         float deltaTime = Raylib.GetFrameTime();
         HandleCollisions();
-        BounceTimer += deltaTime;
+        bounceTimer += deltaTime;
     }
 
     public override void Draw()
     {
         float extraHeight = 0;
 
-        if (BounceTimer < 1)
+        if (bounceTimer < 1)
         {
-            extraHeight = 4 * Easings.OutBounce(float.Clamp(BounceTimer * 2, 0, 1)) * 2;
+            extraHeight = 4 * Easings.OutBounce(float.Clamp(bounceTimer * 2, 0, 1)) * 2;
         }
         else
         {
-            extraHeight = 8 * (1 - Easings.OutBounce(float.Clamp(BounceTimer - 1, 0, 1)));
+            extraHeight = 8 * (1 - Easings.OutBounce(float.Clamp(bounceTimer - 1, 0, 1)));
         }
 
         Raylib.DrawTexturePro(
-            SpringTex,
+            springTex,
             new Rectangle(0, 0, 8, 8),
-            new Rectangle((int)Position.X, (int)Position.Y - (int)extraHeight, (int)Collider.Rect.Width, (int)Collider.Rect.Height + (int)extraHeight),
+            new Rectangle((int)Position.X, (int)Position.Y - (int)extraHeight, (int)collider.Rect.Width, (int)collider.Rect.Height + (int)extraHeight),
             Vector2.Zero,
             0,
             Color.White
@@ -69,20 +91,22 @@ public class Spring : Entity
 
     public void HandleCollisions()
     {
-        List<RectangleCollider> players = Collider.GetWorld().GetCollidersInLayer(CollisionLayer.Player);
+        // Get all players.
+        List<RectangleCollider> players = collider.World.GetCollidersInLayer(CollisionLayer.Player);
 
         foreach (var player in players)
         {
-            CollisionInfo? hit = Collider.IsColliding(player);
+            // If the player is colliding.
+            CollisionInfo? hit = collider.IsColliding(player);
             if (!hit.HasValue) continue;
 
+            // Get the player object.
             if (player.GetOwner(out Player p))
             {
-                Inspector.Log($"[TILED] Spring Collision: Player Y: {p.Position.Y}, Spring Y: {Position.Y}");
-
-                p.Velocity.Y = -Strength;
+                // Apply velocity.
+                p.Velocity.Y = -strength;
                 p.TimeJumping = 999;
-                BounceTimer = 0;
+                bounceTimer = 0;
             }
         }
     }

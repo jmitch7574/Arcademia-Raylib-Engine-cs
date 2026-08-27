@@ -1,35 +1,90 @@
 using System.Numerics;
-using System.Xml;
+
 using ArcademiaEngine.Core;
-using ArcademiaEngine.Core.Engine.Text;
-using ArcademiaEngine.Core.Utils;
+using ArcademiaEngine.Core.Text;
+
 using Raylib_cs;
 
+namespace ArcademiaEngine.Examples.Input;
+
+/// <summary>
+/// Demo scene showcasing how a player join or player select scene can be built using the InputManager and ActionManager.
+/// </summary>
 public class ExamplePlayerConnect : Scene
 {
-    PlayerConnectConfig Config;
-    Viewport vp;
+    /// <summary>
+    /// Player connect config.
+    /// </summary>
+    private PlayerConnectConfig config;
 
-    // Scene constants
+    /// <summary>
+    /// Scene viewport.
+    /// </summary>
+    readonly Viewport viewport;
+
+    /// <summary>
+    /// Scene Width.
+    /// </summary>
     const int SceneWidth = 640;
+
+    /// <summary>
+    /// Scene Height.
+    /// </summary>
     const int SceneHeight = 360;
 
+    /// <summary>
+    /// The horizontal space usable by the player graphics.
+    /// </summary>
     const int UsableWidth = 480;
+
+    /// <summary>
+    /// The vertical space usable by the player graphics.
+    /// </summary>
     const int UsableHeight = 220;
+
+    /// <summary>
+    /// Padding between player graphics.
+    /// </summary>
     const int Padding = 16;
 
-    // Scene variables
-    int rowOneCount = 0;
-    int rowTwoCount = 0;
+    /// <summary>
+    /// How many player graphics exist on the first row.
+    /// </summary>
+    private int rowOneCount = 0;
 
-    // Input Textures
-    Texture2D KeyboardMicro;
-    Texture2D ControllerMicro;
-    Texture2D ArcadeMicro;
+    /// <summary>
+    /// How many player graphics exist in the second row.
+    /// </summary>
+    private int rowTwoCount = 0;
 
-    // Scene Theming
+    /// <summary>
+    /// The micro texture used to represent keyboard players.
+    /// </summary>
+    private Texture2D keyboardMicro;
+
+    /// <summary>
+    /// The micro texture used to represent controller players.
+    /// </summary>
+    private Texture2D controllerMicro;
+
+    /// <summary>
+    /// The micro texture used to represent arcade players.
+    /// </summary>
+    private Texture2D arcadeMicro;
+
+    /// <summary>
+    /// Background color.
+    /// </summary>
     public Color Background = new(34, 32, 52, 255);
+
+    /// <summary>
+    /// Color for the outlines of the player graphics.
+    /// </summary>
     public Color Outline = new(63, 63, 116, 255);
+
+    /// <summary>
+    /// Text color.
+    /// </summary>
     public Color TextColor = new(63, 63, 116, 255);
 
     public ExamplePlayerConnect() : this(new PlayerConnectConfig
@@ -42,35 +97,37 @@ public class ExamplePlayerConnect : Scene
 
     public ExamplePlayerConnect(PlayerConnectConfig config) : base("ExamplePlayerConnect")
     {
-        Config = config;
+        this.config = config;
 
-        vp = new Viewport(SceneWidth, SceneHeight);
+        viewport = new Viewport(SceneWidth, SceneHeight);
 
-        if (Config.MaxPlayers > InputManager.MAX_PLAYERS)
+        if (this.config.MaxPlayers > InputManager.MaxPlayers)
         {
             Inspector.Error("Cannot initialise PlayerConnect with more plays than engine limit");
             SceneManager.SetScene(new RaylibLogo());
         }
 
+        // Load micro textures.
         string microPath = $"{Resources.GetResourcePath()}/engine/control-icons/micro";
-        KeyboardMicro = Raylib.LoadTexture($"{microPath}/keyboard_micro.png");
-        ControllerMicro = Raylib.LoadTexture($"{microPath}/controller_micro.png");
-        ArcadeMicro = Raylib.LoadTexture($"{microPath}/arcade_micro.png");
+        keyboardMicro = Raylib.LoadTexture($"{microPath}/keyboard_micro.png");
+        controllerMicro = Raylib.LoadTexture($"{microPath}/controller_micro.png");
+        arcadeMicro = Raylib.LoadTexture($"{microPath}/arcade_micro.png");
 
         InputManager.IsListening = true;
     }
 
     ~ExamplePlayerConnect()
     {
-        Raylib.UnloadTexture(KeyboardMicro);
-        Raylib.UnloadTexture(ControllerMicro);
-        Raylib.UnloadTexture(ArcadeMicro);
+        Raylib.UnloadTexture(keyboardMicro);
+        Raylib.UnloadTexture(controllerMicro);
+        Raylib.UnloadTexture(arcadeMicro);
 
         InputManager.IsListening = false;
     }
 
     public override void Draw()
     {
+        // Global input drawing options.
         InputGraphics.GlobalOptions globalOptions = new InputGraphics.GlobalOptions
         {
             Reactive = false,
@@ -79,7 +136,7 @@ public class ExamplePlayerConnect : Scene
             IconColor = TextColor,
         };
 
-        // Declare Text Settings
+        // Declare Text Settings.
         TextSettings textSettings = new()
         {
             FontSize = 30, // Default, overriden by most draws
@@ -88,30 +145,31 @@ public class ExamplePlayerConnect : Scene
             VerticalAlignment = Alignment.Middle
         };
 
-        vp.Begin();
+        viewport.Begin();
 
         Raylib.ClearBackground(Background);
 
-        // Top Text
-        Text.DrawText("Who's Playing...", new Vector2(320, 25), textSettings);
+        // Top Text.
+        ImmediateText.Draw("Who's Playing...", new Vector2(320, 25), textSettings);
 
-        // Bottom Text
-
+        // Bottom Text.
         InputGraphics.KeyboardKeyOptions keyFormat = new InputGraphics.KeyboardKeyOptions
         {
             Base = globalOptions with { Height = 10 },
         };
 
 
-        if (InputManager.GetPlayerCount() < Config.MinPlayers)
+        if (InputManager.GetPlayerCount() < config.MinPlayers)
         {
-            Text.DrawText($"Minimum {Config.MinPlayers} Required", new Vector2(320, 330), textSettings);
+            // Draw notice text if not enough players have joined.
+            ImmediateText.Draw($"Minimum {config.MinPlayers} Required", new Vector2(320, 330), textSettings);
         }
         else
         {
-            if (Launcher.IsArcademia())
+            // Draw start command and relevant input graphic.
+            if (Engine.IsArcademia())
             {
-                Text.DrawText($"Press Start to Begin", new Vector2(320, 330), textSettings);
+                ImmediateText.Draw($"Press Start to Begin", new Vector2(320, 330), textSettings);
             }
             else
             {
@@ -125,27 +183,30 @@ public class ExamplePlayerConnect : Scene
                     Button = GamepadButton.MiddleRight
                 });
 
-                Text.DrawText("/", new Vector2(320, 305), textSettings with { FontSize = 20 });
+                ImmediateText.Draw("/", new Vector2(320, 305), textSettings with { FontSize = 20 });
 
-                Text.DrawText($"Press to Begin", new Vector2(320, 330), textSettings with { FontSize = 30 });
+                ImmediateText.Draw($"Press to Begin", new Vector2(320, 330), textSettings with { FontSize = 30 });
             }
         }
 
-        if (Config.MaxPlayers < 4)
+        // Calculate the row split for maximum players.
+        if (config.MaxPlayers < 4)
         {
-            rowOneCount = Config.MaxPlayers;
+            rowOneCount = config.MaxPlayers;
             rowTwoCount = 0;
         }
         else
         {
-            rowOneCount = (int)float.Ceiling((float)Config.MaxPlayers / 2);
-            rowTwoCount = (int)float.Floor((float)Config.MaxPlayers / 2);
+            rowOneCount = (int)float.Ceiling((float)config.MaxPlayers / 2);
+            rowTwoCount = (int)float.Floor((float)config.MaxPlayers / 2);
         }
 
         bool isThereSecondRow = rowTwoCount > 0;
 
-        for (int i = 0; i < Config.MaxPlayers; i++)
+        // Draw each possible player slot graphic.
+        for (int i = 0; i < config.MaxPlayers; i++)
         {
+            // Calculate graphic size and position.
             bool isInSecondRow = i >= rowOneCount;
 
             int rowIndex = i;
@@ -161,42 +222,49 @@ public class ExamplePlayerConnect : Scene
             float width = ((float)UsableWidth - (Padding * (neighbours - 1))) / neighbours;
             float height = isThereSecondRow ? ((float)UsableHeight - Padding) / 2f : (float)UsableHeight;
 
+            // Calculate position of graphic.
             float x = rowIndex * (width + Padding);
             float y = isInSecondRow ? (height + Padding) : 0;
 
-            // Center
-
+            // Graphic offset from the top left of the screen.
             x += 80;
             y += 60;
 
+            // Calculate the center of the graphic.
             float centerX = x + width / 2;
             float centerY = y + height / 2;
 
+            // Draw the graphic's inactive background.
             Raylib.DrawRectangleRec(new Rectangle(x, y, width, height), Background);
 
-            Text.DrawText($"{i + 1}", new Vector2(centerX, centerY - 30), textSettings);
+            // Player slot number in the middle of the inactive graphic.
+            ImmediateText.Draw($"{i + 1}", new Vector2(centerX, centerY - 30), textSettings);
 
-            if (Launcher.IsArcademia())
+            if (Engine.IsArcademia())
             {
+                // Draw the Start button to inform arcademia players to join.
                 InputGraphics.DrawArcademiaButton(new Vector2(centerX - 25, centerY + 10), new InputGraphics.ArcademiaButtonOptions
                 {
                     Base = globalOptions with { Height = 15 },
                     Button = ArcademiaKeybind.P1_A
                 });
-                Text.DrawText("Join", new Vector2(centerX - 10, centerY + 10), textSettings with { FontSize = 20 });
+                ImmediateText.Draw("Join", new Vector2(centerX - 10, centerY + 10), textSettings with { FontSize = 20 });
             }
             else
             {
+                // For desktop users, draw the join key of the next available keyboard (if one exists). And the gamepad's join button.
                 ButtonAction JoinGame = ActionMap.GetButtonAction("JoinGame");
 
-                int nextEmptyKbSlot = Enumerable.Range(0, InputManager.MAX_KEYBOARD_PLAYERS)
+                // Calculate the next empty keyboard slot and get its key input.
+                int nextEmptyKbSlot = Enumerable.Range(0, InputManager.MaxKeyboardPlayers)
                     .FirstOrDefault(kb => InputManager.Players.All(p =>
                         !p.IsActive || !p.Input.IsKeyboard || p.Input.InputIdx != kb));
 
                 KeyboardKey nextJoinKey = JoinGame.KeyboardKeys[nextEmptyKbSlot];
                 int keyWidth = InputGraphics.CalculateKeyWidth(nextJoinKey, keyFormat);
 
-                Text.DrawText("Join", new Vector2(centerX, centerY + 10), textSettings with { FontSize = 10 });
+                // Draw the join text above the input graphics.
+                ImmediateText.Draw("Join", new Vector2(centerX, centerY + 10), textSettings with { FontSize = 10 });
 
                 InputGraphics.GamepadFaceOptions JoinButton = new InputGraphics.GamepadFaceOptions
                 {
@@ -204,7 +272,8 @@ public class ExamplePlayerConnect : Scene
                     Directions = InputGraphics.AxisDirections.DOWN
                 };
 
-                if (InputManager.GetKeyboardPlayerCount() < InputManager.MAX_KEYBOARD_PLAYERS)
+                // Draw relevant input graphics.
+                if (InputManager.GetKeyboardPlayerCount() < InputManager.MaxKeyboardPlayers)
                 {
                     InputGraphics.DrawKeyboardKey(new Vector2(centerX - keyWidth / 2 - 10, centerY + 30), nextJoinKey, out int Keywidth, keyFormat);
                     InputGraphics.DrawFaceButtons(new Vector2(centerX + 15, centerY + 30), JoinButton);
@@ -215,34 +284,42 @@ public class ExamplePlayerConnect : Scene
                 }
             }
 
-            // Draw Player Info if player exists
+            // Draw Player Info if player exists.
             PlayerSlot player = InputManager.Players[i];
             if (player.IsActive)
             {
+                // Animate the active player background.
                 float animHeight = Easings.OutQuint(float.Clamp(player.Input.Lifetime / 2, 0, 1)) * height;
                 float animWidth = Easings.OutQuint(float.Clamp(player.Input.Lifetime / 2, 0, 1)) * width;
 
+                // Calculate the offsetted position for the animation.
                 float startY = y + ((height / 2) - (animHeight / 2));
                 float startX = x + ((width / 2) - (animWidth / 2));
 
+                // Draw the active player background as a square expanding from the center.
                 Raylib.BeginScissorMode((int)startX, (int)startY, (int)animWidth, (int)animHeight);
 
+                // Draw the joined player background.
                 Raylib.DrawRectangleRec(new Rectangle(x, y, width, height), Raylib.ColorBrightness(player.GetColour(), 0.5f));
 
-                Texture2D targetTexture = player.Input.IsKeyboard ? KeyboardMicro : ControllerMicro;
+                // Get the correct micro texture for this player.
+                Texture2D targetTexture = player.Input.IsKeyboard ? keyboardMicro : controllerMicro;
 
-                if (Launcher.IsArcademia())
-                    targetTexture = ArcadeMicro;
+                if (Engine.IsArcademia())
+                    targetTexture = arcadeMicro;
 
+                // Bounce the micro texture when the player makes an identifying input.
                 float scale = 1.5f - float.Clamp(player.Input.TimeSinceIdentifyingInput * 2.0f,
                                       0.0f, 0.5f);
 
+                // Calculate the position of the micro texture.
                 Vector2 position =
                     new(centerX - (32 * scale), centerY + 16 - (16 * scale));
 
                 Raylib.DrawTextureEx(targetTexture, position, 0, scale, Raylib.ColorAlpha(Color.White, 0.4f));
 
-                Text.DrawText($"P{i + 1}", new Vector2(centerX, centerY), new TextSettings()
+                // Draw the player number.
+                ImmediateText.Draw($"P{i + 1}", new Vector2(centerX, centerY), new TextSettings()
                 {
                     FontSize = 40,
                     Color = Raylib.ColorBrightness(player.GetColour(), 0.8f),
@@ -255,29 +332,26 @@ public class ExamplePlayerConnect : Scene
 
             // Draw Outline
             Raylib.DrawRectangleLinesEx(new Rectangle(x, y, width, height), 2, Outline);
-
-            // DrawCircle(x, y, 10, RED);
-            // DrawCircle(x + width, y + height, 10, GREEN);
         }
 
-        vp.End();
-        vp.Draw();
+        viewport.End();
+        viewport.Draw();
     }
 
     protected override void Update()
     {
 #if DEBUG
         if (Raylib.IsKeyPressed(KeyboardKey.Right))
-            Config.MaxPlayers++;
+            config.MaxPlayers++;
         if (Raylib.IsKeyPressed(KeyboardKey.Left))
-            Config.MaxPlayers--;
+            config.MaxPlayers--;
 
-        Config.MaxPlayers = int.Clamp(Config.MaxPlayers, 1, InputManager.MAX_PLAYERS);
+        config.MaxPlayers = int.Clamp(config.MaxPlayers, 1, InputManager.MaxPlayers);
 #endif
 
-        if (InputManager.GetPlayerCount() >= Config.MinPlayers && ActionMap.IsActionPressedGlobal("StartGame", false))
+        if (InputManager.GetPlayerCount() >= config.MinPlayers && ActionMap.IsActionPressedGlobal("StartGame", false))
         {
-            Config.OnComplete?.Invoke();
+            config.OnComplete?.Invoke();
         }
     }
 }

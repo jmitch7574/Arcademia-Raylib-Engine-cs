@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\ArcademiaEngine.Game\ArcademiaEngine.Game.csproj" />
     <ProjectReference Include="..\ArcademiaEngine.Core\ArcademiaEngine.Core.csproj" />
   </ItemGroup>
 

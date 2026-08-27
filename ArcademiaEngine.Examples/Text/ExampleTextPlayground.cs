@@ -1,26 +1,40 @@
 using System.Numerics;
-using System.Text.Json;
-using System.Timers;
-using ArcademiaEngine.Core.Engine.Text;
+
+using ArcademiaEngine.Core;
+using ArcademiaEngine.Core.Text;
+
 using ImGuiNET;
+
 using Raylib_cs;
 
+namespace ArcademiaEngine.Examples.Text;
+
+/// <summary>
+/// Example scene showing immediate-mode text draws and alignments.
+/// </summary>
 public class ExampleTextPlayground : Scene, ISceneInspector
 {
-    Viewport vp;
+    /// <summary>
+    /// Scene viewport.
+    /// </summary>
+    readonly Viewport viewport = new(640, 360);
 
-    bool WaveyText;
-
+    /// <summary>
+    /// The font used in this example scene.
+    /// </summary>
     Font jersey;
 
+    /// <summary>
+    /// Text settings including font, size, and alignments.
+    /// </summary>
     TextSettings textSettings;
 
     public ExampleTextPlayground() : base("ExampleTextPlayground")
     {
-        vp = new Viewport(640, 360);
-
+        // Load font at a large size to make scaling down sharp.
         jersey = Raylib.LoadFontEx("Resources/fonts/jersey_10.ttf", 80, null, 0);
 
+        // Initialise default text settings.
         textSettings = new TextSettings()
         {
             FontSize = 20,
@@ -33,17 +47,15 @@ public class ExampleTextPlayground : Scene, ISceneInspector
 
     public override void Draw()
     {
-        vp.Begin();
+        viewport.Begin();
         Raylib.ClearBackground(Color.Black);
         string message = "This\nis\ntext";
 
-
-
-        // Draw Alignment Grid
+        // Draw Alignment Grid.
         Raylib.DrawLine(320, 0, 320, 360, Color.Gray);
         Raylib.DrawLine(0, 180, 640, 180, Color.Gray);
 
-        // Draw Text 
+        // Draw Text.
         var combinations = Enum.GetValues<Alignment>()
             .SelectMany(c => Enum.GetValues<Alignment>(), (vertical, horizontal) => (Horizontal: horizontal, Vertical: vertical));
 
@@ -51,10 +63,8 @@ public class ExampleTextPlayground : Scene, ISceneInspector
         int currentY = 0;
         foreach (var (horizontal, vertical) in combinations)
         {
-            textSettings.HorizontalAlignment = horizontal;
-            textSettings.VerticalAlignment = vertical;
-
-            Text.DrawText(message, new Vector2(currentX, currentY), textSettings);
+            // Draw with the current alignment.
+            ImmediateText.Draw(message, new Vector2(currentX, currentY), textSettings with { HorizontalAlignment = horizontal, VerticalAlignment = vertical });
 
             currentX += 320;
 
@@ -65,8 +75,8 @@ public class ExampleTextPlayground : Scene, ISceneInspector
             }
         }
 
-        vp.End();
-        vp.Draw();
+        viewport.End();
+        viewport.Draw();
     }
 
     public void DrawInspector()

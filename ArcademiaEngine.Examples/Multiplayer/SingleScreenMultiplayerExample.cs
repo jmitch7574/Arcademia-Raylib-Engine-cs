@@ -1,47 +1,76 @@
 using System.Numerics;
+
+using ArcademiaEngine.Core;
+using ArcademiaEngine.Core.Text;
+
+using DotTiled;
+
 using Raylib_cs;
 
-/// Split Screen Example - Arcademia Engine
-/// 
-/// This scene shows how dynamic and automatic splitscreening can be accomplished using RenderTextures and the custom input system.
-/// The scene automatically recalculates screen divisions and placements anytime a player joins or leaves.
+namespace ArcademiaEngine.Examples.Multiplayer;
 
-
+/// <summary>
+/// This scene shows how a dynamic camera and bounds can facilitate single screen multiplayer.
+/// </summary>
 public class SingleScreenMultiplayerExample : Scene
 {
 
     /// <summary>
-    /// A class to hold player data
+    /// A class to hold player data for a given player slot.
     /// </summary>
     private class SplitscreenExamplePlayer
     {
+        /// <summary>
+        /// The players position.
+        /// </summary>
+        public Vector2 Position;
+
         public SplitscreenExamplePlayer()
         {
-            position = new(200, 200);
+            Position = new(200, 200);
         }
-        public Vector2 position;
     }
 
-    Viewport viewport = new Viewport(640, 360);
+    /// <summary>
+    /// Scene viewport.
+    /// </summary>
+    readonly Viewport viewport = new(640, 360);
 
-    const int LEVEL_WIDTH = 100;
-    const int LEVEL_HEIGHT = 100;
-    const int TILE_SIZE = 16;
+    /// <summary>
+    /// Width of the level in square units.
+    /// </summary>
+    const int LevelWidth = 100;
+
+    /// <summary>
+    /// Height of the level in square units.
+    /// </summary>
+    const int LevelHeight = 100;
+
+    /// <summary>
+    /// The size of a square unit.
+    /// </summary>
+    const int TileSize = 16;
+
+    /// <summary>
+    /// List of players in scene.
+    /// </summary>
+    readonly List<SplitscreenExamplePlayer> players;
+
+    /// <summary>
+    /// The camera that focuses on all the players.
+    /// </summary>
     Camera2D camera;
-
-    List<SplitscreenExamplePlayer> players;
-    int previousPlayerCount = -1;
 
     public SingleScreenMultiplayerExample() : base("SingleScreenMultiplayerExample")
     {
-        // Initialise our players
+        // Initialise our players.
         players = [];
-        for (int i = 0; i < InputManager.MAX_PLAYERS; i++)
+        for (int i = 0; i < InputManager.MaxPlayers; i++)
         {
             players.Add(new SplitscreenExamplePlayer());
         }
 
-        // Set input to listening so players can join
+        // Set input to listening so players can join.
         InputManager.IsListening = true;
 
         InputManager.PlayerJoined += OnPlayerJoin;
@@ -56,25 +85,19 @@ public class SingleScreenMultiplayerExample : Scene
 
     protected override void Update()
     {
-        // Begin tracking player count
-        int activePlayerCount = 0;
-
-        // Iterate over all possible player slots
-        for (int i = 0; i < InputManager.MAX_PLAYERS; i++)
+        // Iterate over all possible player slots.
+        for (int i = 0; i < InputManager.MaxPlayers; i++)
         {
             PlayerSlot input = InputManager.Players[i];
 
             // Skip non-active players
             if (input.IsActive)
             {
-                players[i].position += input.Input.GetActionVector2("Movement") * 256.0f * Raylib.GetFrameTime();  // Move player
-                activePlayerCount++;
+                players[i].Position += input.Input.GetVectorAction("Movement") * 64.0f * Raylib.GetFrameTime();  // Move player
             }
         }
 
-        previousPlayerCount = activePlayerCount;
-
-        // Fit Camera to Player bounds
+        // Fit Camera to Player bounds.
         if (InputManager.GetPlayerCount() == 0) return;
 
         float minX = float.PositiveInfinity;
@@ -82,40 +105,40 @@ public class SingleScreenMultiplayerExample : Scene
         float minY = float.PositiveInfinity;
         float maxY = float.NegativeInfinity;
 
-        for (int i = 0; i < InputManager.MAX_PLAYERS; i++)
+        for (int i = 0; i < InputManager.MaxPlayers; i++)
         {
             if (!InputManager.Players[i].IsActive) continue;
 
-            minX = Math.Min(minX, players[i].position.X);
-            maxX = Math.Max(maxX, players[i].position.X);
-            minY = Math.Min(minY, players[i].position.Y);
-            maxY = Math.Max(maxY, players[i].position.Y);
+            minX = Math.Min(minX, players[i].Position.X);
+            maxX = Math.Max(maxX, players[i].Position.X);
+            minY = Math.Min(minY, players[i].Position.Y);
+            maxY = Math.Max(maxY, players[i].Position.Y);
         }
 
         float dx = maxX - minX;
         float dy = maxY - minY;
 
-        // Screen Padding
+        // Screen Padding.
         float padding = 64f;
         dx += padding * 2;
         dy += padding * 2;
 
-        // Center of the player bounding box in world space
+        // Center of the player bounding box in world space.
         camera.Target = new Vector2(minX + (maxX - minX) / 2f, minY + (maxY - minY) / 2f);
 
         camera.Offset = new Vector2(viewport.Width / 2f, viewport.Height / 2f);
 
-        // Calculate required zoom to fit screen bounds
+        // Calculate required zoom to fit screen bounds.
         float zoomX = viewport.Width / dx;
         float zoomY = viewport.Height / dy;
         float targetZoom = Math.Min(zoomX, zoomY);
 
-        // Clamp Zoom
+        // Clamp Zoom.
         float minZoom = 0.5f;
         float maxZoom = 2.0f;
         camera.Zoom = Math.Clamp(targetZoom, minZoom, maxZoom);
 
-        // Keep players on screen if the camera is fully zoomed out
+        // Keep players on screen if the camera is fully zoomed out.
         float zoomEpsilon = 0.001f;
         if (camera.Zoom <= minZoom + zoomEpsilon)
         {
@@ -127,15 +150,15 @@ public class SingleScreenMultiplayerExample : Scene
             float visibleMinY = camera.Target.Y - halfScreenHeight;
             float visibleMaxY = camera.Target.Y + halfScreenHeight - 32f;
 
-            // 3. Clamp all active players within the visible bounds
-            for (int i = 0; i < InputManager.MAX_PLAYERS; i++)
+            // Clamp all active players within the visible bounds.
+            for (int i = 0; i < InputManager.MaxPlayers; i++)
             {
                 if (!InputManager.Players[i].IsActive) continue;
 
                 var player = players[i];
 
-                player.position.X = Math.Clamp(player.position.X, visibleMinX, visibleMaxX);
-                player.position.Y = Math.Clamp(player.position.Y, visibleMinY, visibleMaxY);
+                player.Position.X = Math.Clamp(player.Position.X, visibleMinX, visibleMaxX);
+                player.Position.Y = Math.Clamp(player.Position.Y, visibleMinY, visibleMaxY);
             }
         }
 
@@ -143,55 +166,56 @@ public class SingleScreenMultiplayerExample : Scene
 
     public override void Draw()
     {
-        // Don't draw if there are no players
-        if (previousPlayerCount == 0) return;
-
         viewport.Begin();
-        Raylib.ClearBackground(Color.Black);
+        Raylib.ClearBackground(Color.White);
         Raylib.BeginMode2D(camera);
 
 
-        // Draw Grid
-        for (int x = 0; x <= LEVEL_WIDTH; x++)
+        // Draw Grid.
+        for (int x = 0; x <= LevelWidth; x++)
         {
-            Raylib.DrawLineEx(new Vector2(x * TILE_SIZE, 0),
-                       new Vector2(x * TILE_SIZE, LEVEL_HEIGHT * TILE_SIZE), 2, Color.Gray);
+            Raylib.DrawLineEx(new Vector2(x * TileSize, 0),
+                       new Vector2(x * TileSize, LevelHeight * TileSize), 2, Color.Gray);
         }
-        for (int y = 0; y <= LEVEL_HEIGHT; y++)
+        for (int y = 0; y <= LevelHeight; y++)
         {
-            Raylib.DrawLineEx(new Vector2(0, y * TILE_SIZE),
-                       new Vector2(LEVEL_WIDTH * TILE_SIZE, y * TILE_SIZE), 2, Color.Gray);
+            Raylib.DrawLineEx(new Vector2(0, y * TileSize),
+                       new Vector2(LevelWidth * TileSize, y * TileSize), 2, Color.Gray);
         }
 
-
-        // Draw other players faded
-        for (int i = 0; i < InputManager.MAX_PLAYERS; i++)
+        // Draw all players.
+        for (int i = 0; i < InputManager.MaxPlayers; i++)
         {
-            // Don't draw anything for inactive players
+            // Don't draw anything for inactive players.
             if (!InputManager.Players[i].IsActive)
             {
                 continue;
             }
 
-            Raylib.DrawRectangle((int)players[i].position.X, (int)players[i].position.Y, TILE_SIZE, TILE_SIZE, InputManager.Players[i].GetColour());
-            Raylib.DrawText($"P{i + 1}", 10, 10, 30, InputManager.Players[i].GetColour());
+            Raylib.DrawRectangle((int)players[i].Position.X, (int)players[i].Position.Y, TileSize, TileSize, InputManager.Players[i].GetColour());
         }
 
 
         Raylib.EndMode2D();
 
-        // Draw Player Indicators
-        for (int i = 0; i < InputManager.MAX_PLAYERS; i++)
+        // Draw Player Indicators.
+        for (int i = 0; i < InputManager.MaxPlayers; i++)
         {
-            // Don't draw anything for inactive players
+            // Don't draw anything for inactive players.
             if (!InputManager.Players[i].IsActive)
             {
                 continue;
             }
 
-            Vector2 playerPos = Raylib.GetWorldToScreen2D(players[i].position, camera);
+            Vector2 playerPos = Raylib.GetWorldToScreen2D(players[i].Position + new Vector2(TileSize / 2, 0), camera);
 
-            Raylib.DrawText($"P{i + 1}", (int)playerPos.X - 5, (int)playerPos.Y - 10, 10, InputManager.Players[i].GetColour());
+            ImmediateText.Draw($"P{i + 1}", playerPos, new TextSettings
+            {
+                FontSize = 10,
+                Color = InputManager.Players[i].GetColour(),
+                HorizontalAlignment = Alignment.Middle,
+                VerticalAlignment = Alignment.End
+            });
         }
 
 
@@ -201,13 +225,13 @@ public class SingleScreenMultiplayerExample : Scene
 
     private void OnPlayerJoin(int playerId)
     {
-        // If this is the first player to join, return
+        // If this is the first player to join, return.
         if (InputManager.GetPlayerCount() <= 1) return;
 
-        // Pick random player position
-        Vector2 spawnPosition = players.Where((player, index) => InputManager.Players[index].IsActive).First().position;
+        // Pick random player position.
+        Vector2 spawnPosition = players.Where((player, index) => InputManager.Players[index].IsActive).First().Position;
 
-        // Move player to new position
-        players[playerId].position = spawnPosition;
+        // Move player to new position.
+        players[playerId].Position = spawnPosition;
     }
 }

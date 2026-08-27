@@ -1,26 +1,50 @@
-using System.Globalization;
 using System.Numerics;
-using System.Text.Json;
-using System.Timers;
-using ArcademiaEngine.Core.Engine.Text;
-using ImGuiNET;
+
+using ArcademiaEngine.Core;
+using ArcademiaEngine.Core.Text;
+
 using Raylib_cs;
 
-public class ExampleTextEffects : Scene, ISceneInspector
+namespace ArcademiaEngine.Examples.Text;
+
+/// <summary>
+/// Demonstration of all the engine's available text effects defined under <see cref="Core.Engine.Text.Modifiers"/>.
+/// </summary>
+public class ExampleTextEffects : Scene
 {
-    Viewport vp;
+    /// <summary>
+    /// Scene viewport.
+    /// </summary>
+    readonly Viewport viewport = new(640, 360);
 
-    Font Jersey;
+    /// <summary>
+    /// Font used within the scene on all text.
+    /// </summary>
+    private Font jersey;
 
-    TextSettings LeftTextSettings;
-    TextSettings RightTextSettings;
+    /// <summary>
+    /// Text settings for the left column (effect names).
+    /// </summary>
+    private TextSettings leftTextSettings;
 
-    private const float TransitionDurations = 10.0f;
+    /// <summary>
+    /// Text settings for the right column (effect text).
+    /// </summary>
+    private TextSettings rightTextSettings;
 
-    private readonly Dictionary<string, string> Items = new()
+    /// <summary>
+    /// How long transition effects like fade last for looping logic.
+    /// </summary>
+    private const float TransitionDuration = 10.0f;
+
+    /// <summary>
+    /// A list of effects to display.
+    /// </summary>
+    /// <returns></returns>
+    private readonly Dictionary<string, string> items = new()
     {
         {"Color:", """<color value="#ff0000">red</color> <color value="#00ff00">green</color> <color value="#0000ff">blue</color>"""},
-        {"Fade:", $"""<fade InTime="0" OutTime="{TransitionDurations}">Let there be fading</fade>"""},
+        {"Fade:", $"""<fade InTime="0" OutTime="{TransitionDuration}">Let there be fading</fade>"""},
         {"Glow:", $"""<glow Strength="1.5">Shine!!! <color value="#ff0000">all the colours!!!</color></glow>"""},
         {"Item:", """Bring me <item>five billion monies</item>"""},
         {"Outline:", """I love being <outline color="#ff0000">OUTLINED TEXT!!!!</outline> but what if I had a <outline Size="5" color="#0000ff">BIG BLUE OUTLINE</outline>"""},
@@ -31,64 +55,65 @@ public class ExampleTextEffects : Scene, ISceneInspector
         {"Everything:", """<rainbow Speed="0.5" Sat="0.2" Val="0.8"><wave><glow Strength="1.5">The Everything Text</glow></wave></rainbow>"""},
     };
 
-    readonly List<RichText> TextObjects = [];
+    private readonly List<RichText> textObjects = [];
 
     public ExampleTextEffects() : base("ExampleTextEffects")
     {
-        vp = new Viewport(640, 360);
+        // Load Jersey Font.
+        jersey = Raylib.LoadFontEx("Resources/fonts/jersey_10.ttf", 80, null, 0);
 
-        Jersey = Raylib.LoadFontEx("Resources/fonts/jersey_10.ttf", 80, null, 0);
-
-        LeftTextSettings = new TextSettings()
+        // Define Text settings.
+        leftTextSettings = new TextSettings()
         {
             FontSize = 20,
-            Font = Jersey,
+            Font = jersey,
             Color = Color.Gray,
             HorizontalAlignment = Alignment.End,
             VerticalAlignment = Alignment.Middle
         };
-        RightTextSettings = LeftTextSettings with { Color = Color.White, HorizontalAlignment = Alignment.Start };
+        rightTextSettings = leftTextSettings with { Color = Color.White, HorizontalAlignment = Alignment.Start };
 
         int currentY = 30;
 
         int alignLeft = 150;
         int alignRight = 160;
 
+        // Define some shorthand functions for positioning logic.
         void Increment() => currentY += 25;
         Vector2 GetPosLeft() => new(alignLeft, currentY);
         Vector2 GetPosRight() => new(alignRight, currentY);
 
-        foreach (KeyValuePair<string, string> effect in Items)
+        // Create all of our rich text objects.
+        foreach (KeyValuePair<string, string> effect in items)
         {
-            TextObjects.Add(new(effect.Key, GetPosLeft(), LeftTextSettings));
-            TextObjects.Add(new(effect.Value, GetPosRight(), RightTextSettings));
+            textObjects.Add(new(effect.Key, GetPosLeft(), leftTextSettings));
+            textObjects.Add(new(effect.Value, GetPosRight(), rightTextSettings));
             Increment();
         }
     }
 
     public override void Draw()
     {
-        foreach (RichText textObject in TextObjects)
+        foreach (RichText textObject in textObjects)
         {
+            // Predraw rich text effects.
             textObject.ViewportDraw();
         }
 
-        vp.Begin();
+        viewport.Begin();
         Raylib.ClearBackground(Color.Black);
 
-        foreach (RichText textObject in TextObjects)
+        foreach (RichText textObject in textObjects)
         {
+            // Draw rich text.
             textObject.Draw();
-            textObject.Lifetime %= TransitionDurations;
+
+            // Loop transition effects.
+            textObject.Lifetime %= TransitionDuration;
         }
 
-        vp.End();
-        vp.Draw();
-    }
-
-    public void DrawInspector()
-    {
-
+        viewport.End();
+        viewport.Draw();
     }
 
     protected override void Update()

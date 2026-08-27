@@ -1,14 +1,24 @@
-using System.Linq;
-using System.Net.NetworkInformation;
 using System.Numerics;
-using ArcademiaEngine.Core.Utils;
+
+using ArcademiaEngine.Core;
+
 using ImGuiNET;
+
 using Raylib_cs;
 
+namespace ArcademiaEngine.Examples.Input;
+
+/// <summary>
+/// Demonstrates all input graphics.
+/// </summary>
 public class InputGraphicsPlayground : Scene, ISceneInspector
 {
-    Viewport vp;
+    /// <summary>
+    /// Scene viewport.
+    /// </summary>
+    readonly Viewport viewport;
 
+    // Relevant drawing options.
     InputGraphics.GlobalOptions globalOptions;
     InputGraphics.KeyboardKeyOptions keyboardOptions;
     InputGraphics.GamepadFaceOptions gamepadFaceOptions;
@@ -16,7 +26,6 @@ public class InputGraphicsPlayground : Scene, ISceneInspector
     InputGraphics.GamepadShoulderOptions gamepadShoulderOptions;
     InputGraphics.GamepadTriggerOptions gamepadTriggerOptions;
     InputGraphics.GamepadMenuOptions gamepadMenuOptions;
-
     InputGraphics.ArcademiaStickOptions arcademiaStickOptions;
     InputGraphics.ArcademiaButtonOptions arcademiaButtonOptions;
 
@@ -25,12 +34,13 @@ public class InputGraphicsPlayground : Scene, ISceneInspector
     public InputGraphicsPlayground()
         : base("InputGraphicsPlayground")
     {
-        vp = new Viewport(640, 360);
+        viewport = new Viewport(640, 360);
         ResetOptions();
     }
 
     protected override void Update()
     {
+        // Swapping between input types.
         if (Raylib.IsKeyPressed(KeyboardKey.Right)) pageOption++;
         if (Raylib.IsKeyPressed(KeyboardKey.Left)) pageOption--;
 
@@ -39,7 +49,7 @@ public class InputGraphicsPlayground : Scene, ISceneInspector
 
     public override void Draw()
     {
-        vp.Begin();
+        viewport.Begin();
 
         Raylib.ClearBackground(Color.Black);
 
@@ -47,13 +57,15 @@ public class InputGraphicsPlayground : Scene, ISceneInspector
         if (pageOption == 1) DrawControllerButtons();
         if (pageOption == 2) DrawArcademiaButtons();
 
-        vp.End();
-        vp.Draw();
+        viewport.End();
+        viewport.Draw();
     }
 
+    /// <summary>
+    /// Reset options if they have been changed by the inspector.
+    /// </summary>
     private void ResetOptions()
     {
-
         globalOptions = new InputGraphics.GlobalOptions
         {
             Height = 15,
@@ -113,6 +125,9 @@ public class InputGraphicsPlayground : Scene, ISceneInspector
         };
     }
 
+    /// <summary>
+    /// Draws an input graphic for every keyboard key.
+    /// </summary>
     public void DrawKeyboardPage()
     {
         Raylib.DrawText("Keyboard Graphics", 5, 5, 10, Color.White);
@@ -135,6 +150,9 @@ public class InputGraphicsPlayground : Scene, ISceneInspector
         }
     }
 
+    /// <summary>
+    /// Draw every controller graphic including combinations of AxisDirection for face buttons and dpad.
+    /// </summary>
     public void DrawControllerButtons()
     {
         Raylib.DrawText("Controller Graphics", 5, 5, 10, Color.White);
@@ -226,6 +244,9 @@ public class InputGraphicsPlayground : Scene, ISceneInspector
         currentX += 45;
     }
 
+    /// <summary>
+    /// Draw all arcademia input graphics, with every combination of axis directions for the joystick.
+    /// </summary>
     public void DrawArcademiaButtons()
     {
         Raylib.DrawText("Arcademia Graphics", 5, 5, 10, Color.White);
