@@ -121,7 +121,7 @@ public static class Inspector
     }
 
     /// <summary>
-    /// Add a message with a 
+    /// Add a message with a given warning level.
     /// </summary>
     /// <param name="message"></param>
     /// <param name="level"></param>
@@ -135,7 +135,7 @@ public static class Inspector
     private static string StringFromMessage(InspectorMessage inspectorMessage) { return $"[{Enum.GetName(inspectorMessage.Level.GetType(), inspectorMessage.Level)}]: {inspectorMessage.Message}"; }
 
     /// <summary>
-    /// Log some information
+    /// Log some information.
     /// </summary>
     public static void Log(string message) => AddMessage(message, MessageLevel.INFO);
 
