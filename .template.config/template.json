@@ -1,6 +1,6 @@
 {
     "$schema": "http://json.schemastore.org/template",
-    "author": "Your Name",
+    "author": "Jake Mitchell",
     "classifications": [
         "Game",
         "Raylib",

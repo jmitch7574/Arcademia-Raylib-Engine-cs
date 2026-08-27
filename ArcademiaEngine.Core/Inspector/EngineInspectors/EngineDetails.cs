@@ -21,6 +21,7 @@ public sealed class EngineDetails : InspectorTab
 
         // Engine and packages versions.
         ImGui.SeparatorText("Arcademia Cross Platform Raylib Engine (ACRE)");
+        ImGui.Text($"Engine Version: {Engine.EngineVersion}");
         ImGui.Text($"{RuntimeInformation.FrameworkDescription}");
         ImGui.Text($"Raylib v{Raylib.RAYLIB_VERSION}");
         ImGui.Text($"DearImGui v{ImGui.GetVersion()}");

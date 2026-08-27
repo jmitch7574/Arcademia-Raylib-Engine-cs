@@ -12,9 +12,8 @@ public struct EngineConfig
 
 public static class Engine
 {
-    /// <summary>
-    /// 
-    /// </summary>
+    public const string EngineVersion = "1.0.0";
+
     private static EngineConfig config;
 
     public static void SetSettings(EngineConfig newConfig) => config = newConfig;
