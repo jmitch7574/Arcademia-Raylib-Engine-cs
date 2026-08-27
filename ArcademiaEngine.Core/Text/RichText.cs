@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Reflection.Metadata;
 
 using ArcademiaEngine.Core;
 using ArcademiaEngine.Core.Text.Modifiers;
@@ -164,10 +165,9 @@ public class RichText
     }
 
     /// <summary>
-    /// Draw all shader effects to their viewports before main drawing occurs.
+    /// Draws Rich Text to screen.
     /// </summary>
-    /// <remarks>This is required in order for rich text to work with in Cameras, as the viewports must be calculated beforehand, as viewports cannot be opened while in camera mode.</remarks>
-    public void ViewportDraw()
+    public void Draw()
     {
         Raylib.SetTextureFilter(Settings.Font.Texture, TextureFilter.Point);
 
@@ -177,6 +177,7 @@ public class RichText
         foreach (var glowPass in glowPasses)
         {
             glowPass.Value.Begin();
+            GameCamera.Restore();
             DrawPass(glowPass.Key);
             glowPass.Value.End();
         }
@@ -184,26 +185,26 @@ public class RichText
         foreach (var outlinePass in outlinePasses)
         {
             outlinePass.Value.Begin();
+            GameCamera.Restore();
             DrawPass(outlinePass.Key);
             outlinePass.Value.End();
         }
 
+
         mainViewport.Begin();
+        GameCamera.Restore();
         DrawPass();
         mainViewport.End();
-    }
 
-    /// <summary>
-    /// Draws Rich Text to screen.
-    /// </summary>
-    public void Draw()
-    {
+        GameCamera.Pause();
+
         Rectangle destRect = new(
-            Position.X - viewportSize.X / 2f,
-            Position.Y - viewportSize.Y / 2f,
+            0,
+            0,
             viewportSize.X,
             viewportSize.Y
         );
+
 
         // Render glow passes.
         foreach (var glowPass in glowPasses)
@@ -251,6 +252,8 @@ public class RichText
         Raylib.DrawTexturePro(mainViewport.RenderTexture.Texture,
             new Rectangle(0, 0, mainViewport.Width, -mainViewport.Height),
             destRect, Vector2.Zero, 0, Color.White);
+
+        GameCamera.Restore();
     }
 
     /// <summary>
@@ -273,8 +276,8 @@ public class RichText
             Vector2 lineSize = Raylib.MeasureTextEx(Settings.Font, lineText, Settings.FontSize, Spacing);
 
             // Anchor is always the viewport's own center.
-            float originX = viewportSize.X / 2f;
-            float originY = viewportSize.Y / 2f;
+            float originX = Position.X;
+            float originY = Position.Y;
 
             float currentX = Settings.HorizontalAlignment switch
             {

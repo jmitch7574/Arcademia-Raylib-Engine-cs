@@ -48,6 +48,7 @@ public class Viewport
     /// <remarks>This does end the previously active viewport, and any camera modes active.</remarks>
     public void Begin(bool clear = true)
     {
+        GameCamera.Pause();
         activeViewports.Push(this);
         Raylib.BeginTextureMode(RenderTexture);
         if (clear) Raylib.ClearBackground(Color.Blank);
@@ -107,6 +108,8 @@ public class Viewport
     {
         if (activeViewports.Count > 0)
             Raylib.BeginTextureMode(activeViewports.Peek().RenderTexture);
+
+        GameCamera.Restore();
     }
 
     /// <summary>

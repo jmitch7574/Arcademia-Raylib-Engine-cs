@@ -94,12 +94,6 @@ public class ExampleTextEffects : Scene
 
     public override void Draw()
     {
-        foreach (RichText textObject in textObjects)
-        {
-            // Predraw rich text effects.
-            textObject.ViewportDraw();
-        }
-
         viewport.Begin();
         Raylib.ClearBackground(Color.Black);
 

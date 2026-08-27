@@ -164,8 +164,6 @@ public class SplitscreenMultiplayerExample : Scene
 
     public override void Draw()
     {
-        greeting.ViewportDraw();
-
         // Don't draw if there are no players.
         if (previousPlayerCount == 0)
         {
@@ -192,7 +190,7 @@ public class SplitscreenMultiplayerExample : Scene
             // Begin drawing in active player's render texture.
             players[i].Viewport.Begin();
             Raylib.ClearBackground(Color.White);
-            Raylib.BeginMode2D(players[i].Camera);
+            GameCamera.Begin(players[i].Camera);
 
             // Draw Grid.
             for (int x = 0; x <= LevelWidth; x++)
@@ -222,7 +220,7 @@ public class SplitscreenMultiplayerExample : Scene
 
             // Draw Current Player Solid.
             Raylib.DrawRectangle((int)players[i].Position.X, (int)players[i].Position.Y, TileSize, TileSize, InputManager.Players[i].GetColour());
-            Raylib.EndMode2D();
+            GameCamera.End();
 
             // Draw outline and player number along divide border.
             Raylib.DrawRectangleLinesEx(new Rectangle(0, 0, (int)players[i].Divide.Width, (int)players[i].Divide.Height), 5, InputManager.Players[i].GetColour());
