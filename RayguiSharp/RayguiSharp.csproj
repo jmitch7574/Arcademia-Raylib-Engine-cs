@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <AssemblyName>RayguiSharp</AssemblyName>
+    <RootNamespace>RayguiSharp</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Version>$(RayguiSharpVersion)</Version>
+    <PackageId>RayguiSharp</PackageId>
+    <Description>Pure C# port of raygui, the immediate mode GUI library for raylib, for Raylib-cs.</Description>
+    <Authors>RayguiSharp contributors</Authors>
+    <PackageLicenseExpression>Zlib</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>raygui raylib gui immediate-mode csharp gamedev</PackageTags>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="README.md" />
+    <None Include="../LICENSE" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Raylib-cs" Version="8.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RayguiSharp.Tests" />
+    <InternalsVisibleTo Include="RayguiSharp.Harness" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- SPECS §8: every official style that ships a .rgs, embedded for Raygui.Styles.cs's
+         shortcuts. Manifest resource name is "RayguiSharp.Styles.<name>.rgs". -->
+    <EmbeddedResource Include="Styles\*.rgs" />
+  </ItemGroup>
+
+</Project>
