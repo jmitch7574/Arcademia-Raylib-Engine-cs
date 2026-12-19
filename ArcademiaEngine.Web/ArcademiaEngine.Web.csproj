@@ -9,7 +9,8 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <WasmBuildNative>true</WasmBuildNative>
     <PublishTrimmed>true</PublishTrimmed>
-    <TrimMode>link</TrimMode>
+    <TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,6 +27,9 @@
     <WasmExtraFilesToDeploy Include="index.html" />
     <WasmExtraFilesToDeploy Include="main.js" />
     <NativeFileReference Include="wasm/native/raylib.a" />
+    
+    <Content Include="../Resources/**" Link="Resources/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <WasmFilesToIncludeInFileSystem Include="../Resources/**" TargetPath="Resources/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- Prevent the trimmer from stripping types, constructors, or properties used via reflection in your game code -->
