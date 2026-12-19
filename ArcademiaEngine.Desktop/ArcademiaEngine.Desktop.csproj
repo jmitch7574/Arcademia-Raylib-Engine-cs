@@ -38,7 +38,6 @@
 
   <!-- Trim the .exe and make it a singular file. -->
   <PropertyGroup Condition="'$(Configuration)'=='Release' OR '$(Configuration)'=='Arcademia'">
-    <PublishAot>false</PublishAot>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
 
@@ -46,20 +45,11 @@
     <TrimMode>partial</TrimMode>
 
     <PublishReadyToRun>true</PublishReadyToRun>
-
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
 
     <OptimizationPreference>Speed</OptimizationPreference>
     <StripSymbols>true</StripSymbols>
   </PropertyGroup>
-
-  <!-- Ensure that required packages don't get trimmed. -->
-  <ItemGroup Condition="'$(Configuration)'=='Release' OR '$(Configuration)'=='Arcademia'">
-    <TrimmerRootAssembly Include="Arcademia.Achievements" />
-    <TrimmerRootAssembly Include="Arcademia.Leaderboards" />
-    <TrimmerRootAssembly Include="ArcademiaEngine.Core" />
-    <TrimmerRootAssembly Include="ArcademiaEngine.Game" />
-  </ItemGroup>
 
   <!-- Automatically zips the published output into the solution-level Build folder -->
   <Target Name="ZipPublishOutput" AfterTargets="Publish">

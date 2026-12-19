@@ -2,6 +2,8 @@ using System.Numerics;
 using System.Text.Json;
 namespace ArcademiaEngine.Core;
 
+using System.Text.Json.Serialization;
+
 using Raylib_cs;
 
 /// <summary>
@@ -11,7 +13,7 @@ public class ButtonAction
 {
     /// <summary>
     /// The keyboard keys for this action. The index maps to the keyboard index.
-    /// </summary>
+    /// /// </summary>
     public List<KeyboardKey> KeyboardKeys { get; set; } = new();
 
     /// <summary>
@@ -94,12 +96,18 @@ public class ActionMap
     /// </summary>
     public Dictionary<string, VectorAction> VectorActions { get; set; } = [];
 
+    static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     /// <summary>
     /// Save the currently loaded action map.
     /// </summary>
     public static void Save()
     {
-        string json = JsonSerializer.Serialize(LoadedMap, EngineJsonContext.Default.ActionMap);
+        string json = JsonSerializer.Serialize(LoadedMap, JsonOptions);
         File.WriteAllText(Resources.GetPath(Path), json);
     }
 
@@ -111,6 +119,7 @@ public class ActionMap
         if (!File.Exists(Resources.GetPath(Path)))
         {
             LoadedMap = new();
+            Inspector.Error($"Could not find action map at {Path}");
             return;
         }
 
@@ -118,7 +127,7 @@ public class ActionMap
 
         string json = r.ReadToEnd();
 
-        LoadedMap = JsonSerializer.Deserialize(json, EngineJsonContext.Default.ActionMap);
+        LoadedMap = JsonSerializer.Deserialize<ActionMap>(json, JsonOptions);
     }
 
     /// <summary>
