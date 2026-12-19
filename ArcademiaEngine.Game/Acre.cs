@@ -28,16 +28,9 @@ public static class Acre
 
         // Load a default scene.
         SceneManager.SetSceneForce(new RaylibLogo());
-
-        if (Engine.IsArcademia())
-        {
-            AchievementsProvider = new ArcademiaAchievementsProvider();
-        }
-        else if (!Engine.IsWeb())
-        {
-            AchievementsProvider = new DesktopAchievementsProvider();
-        }
     }
+
+    public static void RegisterAchievementsProvider(IAchievementsProvider provider) => AchievementsProvider = provider;
 
     /// <summary>
     /// Cleanly shuts down all necessary services before program ends.

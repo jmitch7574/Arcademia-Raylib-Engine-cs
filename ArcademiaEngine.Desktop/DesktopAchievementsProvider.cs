@@ -1,16 +1,36 @@
 using System.Reflection.Metadata;
 using System.Text.Json;
 
-using Arcademia.Achievements;
+using ArcademiaEngine.Core;
 
-namespace ArcademiaEngine.Core;
+namespace ArcademiaEngine.Desktop;
 
 public class DesktopAchievementsProvider : IAchievementsProvider
 {
+
+    public class AchievementSaveRecord
+    {
+        public string AchievementKey { get; set; }
+        public DateTime AchievedAt { get; set; }
+
+        public AchievementSaveRecord(string achievementKey, DateTime achievedAt)
+        {
+            AchievementKey = achievementKey;
+            AchievedAt = achievedAt;
+        }
+
+        public AchievementDisplayResult GetDisplayResult()
+        {
+            return new AchievementDisplayResult(Achievements[AchievementKey], AchievedAt);
+        }
+    }
+
+    public static Dictionary<string, Achievement> Achievements;
+
     const string FileName = "achievements.json";
     readonly string FilePath;
 
-    List<IAchievementsProvider.AchievementSaveRecord> UnlockedAchievements;
+    List<AchievementSaveRecord> UnlockedAchievements;
 
     public DesktopAchievementsProvider()
     {
@@ -24,24 +44,24 @@ public class DesktopAchievementsProvider : IAchievementsProvider
         return true;
     }
 
-    public List<IAchievementsProvider.AchievementDisplayResult> GetAchivements()
+    public List<AchievementDisplayResult> GetAchievements()
     {
         return UnlockedAchievements.Select(e => e.GetDisplayResult()).ToList();
     }
 
     public void UnlockAchievement(string achievementKey)
     {
-        if (!IAchievementsProvider.Achievements.ContainsKey(achievementKey)) return;
+        if (!Achievements.ContainsKey(achievementKey)) return;
 
         if (UnlockedAchievements.Any(e => e.AchievementKey == achievementKey))
         {
 #if DEBUG
-            ToastManager.AddToast(new Toast("DEBUG: REPEAT ACHIEVEMENT", IAchievementsProvider.Achievements[achievementKey].Name, "achievement"));
+            ToastManager.AddToast(new Toast("DEBUG: REPEAT ACHIEVEMENT", Achievements[achievementKey].Name, "achievement"));
 #endif
             return;
         }
-        UnlockedAchievements.Add(new IAchievementsProvider.AchievementSaveRecord(achievementKey, DateTime.Now));
-        ToastManager.AddToast(new Toast("Achievement Got!", IAchievementsProvider.Achievements[achievementKey].Name, "achievement"));
+        UnlockedAchievements.Add(new AchievementSaveRecord(achievementKey, DateTime.Now));
+        ToastManager.AddToast(new Toast("Achievement Got!", Achievements[achievementKey].Name, "achievement"));
         SaveAchievements();
 
         Inspector.Log($"DESKTOP ACHIEVEMENTS: {achievementKey} UNLOCKED");
@@ -55,7 +75,7 @@ public class DesktopAchievementsProvider : IAchievementsProvider
             return;
         }
 
-        UnlockedAchievements = JsonSerializer.Deserialize<List<IAchievementsProvider.AchievementSaveRecord>>(File.ReadAllText(FilePath));
+        UnlockedAchievements = JsonSerializer.Deserialize<List<AchievementSaveRecord>>(File.ReadAllText(FilePath));
     }
 
     public void SaveAchievements()

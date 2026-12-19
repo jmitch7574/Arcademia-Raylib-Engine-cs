@@ -12,7 +12,7 @@ public class ArcademiaAchievementsProvider : IAchievementsProvider
         return true;
     }
 
-    public List<IAchievementsProvider.AchievementDisplayResult> GetAchivements()
+    public List<AchievementDisplayResult> GetAchievements()
     {
         throw new NotImplementedException();
     }

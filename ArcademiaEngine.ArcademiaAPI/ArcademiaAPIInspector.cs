@@ -3,11 +3,13 @@ using System.Runtime.CompilerServices;
 
 using Arcademia.Achievements;
 
-using ImGuiNET;
-
 using ArcademiaEngine.Core;
 
+using ImGuiNET;
+
 using Raylib_cs;
+
+using Achievement = Arcademia.Achievements.Achievement;
 
 namespace ArcademiaEngine.ArcademiaAPI;
 
