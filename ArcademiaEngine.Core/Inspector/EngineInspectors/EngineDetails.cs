@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 using ImGuiNET;
@@ -11,6 +12,16 @@ namespace ArcademiaEngine.Core;
 /// </summary>
 public sealed class EngineDetails : InspectorTab
 {
+    private const int MinFps = 15;
+    private const int UncappedFps = 360;
+
+    private static int targetFps = Raylib.GetMonitorRefreshRate(Raylib.GetCurrentMonitor());
+    private static bool enableVsync = true;
+
+    private readonly Process GameProcess = Process.GetCurrentProcess();
+    private const int bytesToMB = 1048576;
+
+
     public EngineDetails() : base("Engine")
     {
     }
@@ -30,5 +41,32 @@ public sealed class EngineDetails : InspectorTab
         ImGui.SeparatorText("Engine Details");
         ImGui.Text($"Arcademia Mode: {Engine.IsArcademia()}");
         ImGui.Text($"Web Mode: {Engine.IsWeb()}"); // NOTE: Technically redundant since ImGui is always disabled on web for now.
+
+        // Performance
+        ImGui.SeparatorText("Performance");
+        ImGui.Text($"FPS: {1 / Time.DeltaTime}");
+        ImGui.Text($"Resolution: {Raylib.GetScreenWidth()}x{Raylib.GetScreenHeight()}");
+
+        // Dynamic FPS limiter slider.
+        string format = targetFps >= UncappedFps ? "Uncapped" : "%d FPS";
+        if (ImGui.SliderInt("Target FPS", ref targetFps, MinFps, UncappedFps, format))
+        {
+            Raylib.SetTargetFPS(targetFps >= UncappedFps ? 0 : targetFps);
+        }
+
+        // Vsync Checkbox.
+        if (ImGui.Checkbox("VSync", ref enableVsync))
+        {
+            if (enableVsync) Raylib.SetWindowState(ConfigFlags.VSyncHint);
+            else Raylib.ClearWindowState(ConfigFlags.VSyncHint);
+        }
+
+        ImGui.InputFloat("Time Scale: ", ref Time.TimeScale, 0.05f);
+
+        ImGui.SeparatorText("Memory Usage");
+
+        ImGui.Text($"Total Memory Assigned to Dotnet Process: {GameProcess.PrivateMemorySize64 / bytesToMB} MB");
+        ImGui.Text($"Total Memory Used: {GC.GetTotalMemory(false) / bytesToMB} MB");
+
     }
 }

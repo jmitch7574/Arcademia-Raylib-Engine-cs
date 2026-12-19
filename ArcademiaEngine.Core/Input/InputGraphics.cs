@@ -46,10 +46,16 @@ public static class InputGraphics
         public int Height;
         public bool Reactive;
         public int? ControllerId;
-        public Color OutlineColor;      // Outlines
-        public Color FillColor;         // Fills
-        public Color IconColor;         // Text, Icons
-        public Color SpecialColor;      // Active Presses for Face buttons and Dpad
+        public Color OutlineColor;              // Outlines
+        public Color FillColor;                 // Fills
+        public Color IconColor = Color.White;   // Appendages like arrows
+        public Color TextColor = Color.White;   // Text
+        public Color SpecialColor;              // Active Presses for Face buttons and Dpad
+
+        public GlobalOptions()
+        {
+
+        }
     }
 
     /// <summary>
@@ -155,7 +161,7 @@ public static class InputGraphics
 
     public static void Init()
     {
-        keyTex = Raylib.LoadTexture("Resources/engine/control-icons/key_background.png");
+        keyTex = Raylib.LoadTexture(Resources.GetPath("engine/control-icons/key_background.png"));
 
         // KeyInfo (16x16 texture)
         keyInfo = new NPatchInfo
@@ -169,8 +175,8 @@ public static class InputGraphics
         };
 
         // Web build requires different shader.
-        if (Engine.IsWeb()) keyShader = Raylib.LoadShader(null, "Resources/engine/shaders/KeyShaderWeb.fs");
-        else keyShader = Raylib.LoadShader(null, "Resources/engine/shaders/KeyShaderDesktop.fs");
+        if (Engine.IsWeb()) keyShader = Raylib.LoadShader(null, Resources.GetPath("engine/shaders/KeyShaderWeb.fs"));
+        else keyShader = Raylib.LoadShader(null, Resources.GetPath("engine/shaders/KeyShaderDesktop.fs"));
     }
 
     /// <summary>
@@ -221,27 +227,52 @@ public static class InputGraphics
         string text = GetKeyDisplayName(key);
         int fontSize = options.Base.Height;
 
-        Vector2 size = Raylib.MeasureTextEx(Raylib.GetFontDefault(), text, fontSize, MathF.Floor(fontSize / 10));
+        Vector2 size;
+        if (key == KeyboardKey.Left || key == KeyboardKey.Right || key == KeyboardKey.Up || key == KeyboardKey.Down)
+        {
+            size = Raylib.MeasureTextEx(Raylib.GetFontDefault(), "W", fontSize, MathF.Floor(fontSize / 10));
+        }
+        else
+        {
+            size = Raylib.MeasureTextEx(Raylib.GetFontDefault(), text, fontSize, MathF.Floor(fontSize / 10));
+        }
 
         // Give the box width some padding.
-        width = (int)size.X + fontSize;
+        float _width = size.X + fontSize;
 
         // Give the box height some padding.
-        int boxHeight = (int)size.Y + fontSize;
+        float boxHeight = size.Y + fontSize;
 
-        width = Math.Max(width, boxHeight);
+        _width = Math.Max(_width, boxHeight);
 
-        int topLeftX = (int)(center.X - width / 2);
-        int topLeftY = (int)(center.Y - fontSize / 2);
+        float topLeftX = (center.X - _width / 2);
+        float topLeftY = (center.Y - fontSize / 2);
 
-        int additionalHeight = boxHeight - fontSize;
+        float additionalHeight = boxHeight - fontSize;
 
 
         Raylib.BeginShaderMode(keyShader);
-        Raylib.DrawTextureNPatch(keyTex, keyInfo, new Rectangle(topLeftX, topLeftY - additionalHeight / 2, width, boxHeight), new Vector2(0, 0), 0, Color.White);
+        Raylib.DrawTextureNPatch(keyTex, keyInfo, new Rectangle(topLeftX, topLeftY - additionalHeight / 2.0f, _width, boxHeight), new Vector2(0, 0), 0, Color.White);
         Raylib.EndShaderMode();
 
-        ImmediateText.Draw(text, new Vector2(center.X, center.Y), textSettings with { FontSize = fontSize, Color = options.Base.IconColor });
+        width = (int)_width;
+
+        if (key == KeyboardKey.Left || key == KeyboardKey.Right || key == KeyboardKey.Up || key == KeyboardKey.Down)
+        {
+            Vector2 direction = key switch
+            {
+                KeyboardKey.Up => new Vector2(0, -1),
+                KeyboardKey.Down => new Vector2(0, 1),
+                KeyboardKey.Left => new Vector2(-1, 0),
+                KeyboardKey.Right => new Vector2(1, 0),
+            };
+
+            Arrows.DrawArrow(center + -(direction * size.X / 2f) + new Vector2(0, -boxHeight / 10), direction, size.X, 1, 2, 35, Color.White);
+        }
+        else
+        {
+            ImmediateText.Draw(text, new Vector2(center.X, center.Y), textSettings with { FontSize = fontSize, Color = options.Base.TextColor });
+        }
     }
 
     /// <summary>
@@ -478,8 +509,8 @@ public static class InputGraphics
     /// <param name="options">Analogue stick settings.</param>
     public static void DrawStick(Vector2 center, GamepadStickOptions options)
     {
-        int cX = (int)center.X;
-        int cY = (int)center.Y;
+        float cX = center.X;
+        float cY = center.Y;
 
         int mX = 0;
         int mY = 0;
@@ -531,15 +562,15 @@ public static class InputGraphics
 
         // Stick Background.
         if (options.Base.Reactive && GetButtonDown((GamepadButton)options.StickPressButton, options.Base.ControllerId))
-            Raylib.DrawCircle(cX + mX, cY + mY, stickOutlineStart, Raylib.ColorBrightness(options.Base.FillColor, 0.25f));
+            Raylib.DrawCircleV(new(cX + mX, cY + mY), stickOutlineStart, Raylib.ColorBrightness(options.Base.FillColor, 0.25f));
         else
-            Raylib.DrawCircle(cX + mX, cY + mY, stickOutlineStart, options.Base.FillColor);
+            Raylib.DrawCircleV(new(cX + mX, cY + mY), stickOutlineStart, options.Base.FillColor);
 
         // Stick Outline.
         Raylib.DrawRing(new Vector2(cX + mX, cY + mY), stickOutlineStart, stickOutlineEnd, 0, 360, 8, options.Base.OutlineColor);
 
         // Stick Text Label.
-        ImmediateText.Draw($"{options.StickLabel}", new Vector2(cX + mX, cY + mY), textSettings with { FontSize = fontSize, Color = options.Base.IconColor });
+        ImmediateText.Draw($"{options.StickLabel}", new Vector2(cX + mX, cY + mY), textSettings with { FontSize = fontSize, Color = options.Base.TextColor });
 
         // Draw a downwards triangle for stick press.
         if (options.StickPress)
@@ -576,7 +607,7 @@ public static class InputGraphics
 
         Raylib.DrawRectangleLines(topLeftX, topLeftY, width, height, options.Base.OutlineColor);
 
-        ImmediateText.Draw(shoulderButtonText, new Vector2(cX, cY), textSettings with { FontSize = fontSize, Color = options.Base.IconColor });
+        ImmediateText.Draw(shoulderButtonText, new Vector2(cX, cY), textSettings with { FontSize = fontSize, Color = options.Base.TextColor });
     }
 
     /// <summary>
@@ -623,7 +654,7 @@ public static class InputGraphics
 
         Raylib.DrawRectangleLines(topLeftX, topLeftY, width, height, options.Base.OutlineColor);
 
-        ImmediateText.Draw(triggerText, new Vector2(cX, cY), textSettings with { FontSize = fontSize, Color = options.Base.IconColor });
+        ImmediateText.Draw(triggerText, new Vector2(cX, cY), textSettings with { FontSize = fontSize, Color = options.Base.TextColor });
     }
 
     /// <summary>
@@ -633,12 +664,12 @@ public static class InputGraphics
     /// <param name="options">Button options.</param>
     public static void DrawMenuButton(Vector2 center, GamepadMenuOptions options)
     {
-        int cX = (int)center.X;
-        int cY = (int)center.Y;
+        float cX = center.X;
+        float cY = center.Y;
 
-        int radiusY = options.Base.Height / 2;
-        int radiusX = (int)(radiusY * 1.25f);
-        int triangleWidth = (int)(radiusX / 2);
+        float radiusY = options.Base.Height;
+        float radiusX = (radiusY * 1.25f);
+        float triangleWidth = (radiusX / 2);
 
         // Choose which way the triangle faces based on the button being drawn.
         (Vector2 V1, Vector2 V2, Vector2 V3) triangles = options.Button switch
@@ -658,13 +689,13 @@ public static class InputGraphics
 
         // Highlight the button if it is pressed and reactive.
         if (options.Base.Reactive && GetButtonDown((GamepadButton)options.Button, options.Base.ControllerId))
-            Raylib.DrawEllipse(cX, cY, radiusX, radiusY, Raylib.ColorBrightness(options.Base.FillColor, 0.25f));
+            Raylib.DrawEllipseV(new(cX, cY), radiusX, radiusY, Raylib.ColorBrightness(options.Base.FillColor, 0.25f));
         else
-            Raylib.DrawEllipse(cX, cY, radiusX, radiusY, options.Base.FillColor);
+            Raylib.DrawEllipseV(new(cX, cY), radiusX, radiusY, options.Base.FillColor);
 
         Raylib.DrawTriangle(triangles.V1, triangles.V2, triangles.V3, options.Base.IconColor);
 
-        Raylib.DrawEllipseLines(cX, cY, radiusX, radiusY, options.Base.OutlineColor);
+        Raylib.DrawEllipseLinesV(new(cX, cY), radiusX, radiusY, options.Base.OutlineColor);
     }
 
     /// <summary>
@@ -675,27 +706,27 @@ public static class InputGraphics
     public static void DrawArcademiaStick(Vector2 center, ArcademiaStickOptions options)
     {
         // Calculate the center position of the ball at the top of the stick.
-        int joystickCX = (int)(center.X);
-        int joystickCY = (int)(center.Y - options.Base.Height / 2);
-        int joystickR = (int)(options.Base.Height / 2);
+        float joystickCX = center.X;
+        float joystickCY = center.Y - options.Base.Height / 2;
+        float joystickR = options.Base.Height / 2;
 
         // Calculate the center position of the joystick base.
-        int baseCX = (int)(center.X);
-        int baseCY = (int)(center.Y + options.Base.Height / 2);
-        int baseXR = (int)(options.Base.Height / 2);
-        int baseYR = (int)(options.Base.Height / 4);
+        float baseCX = center.X;
+        float baseCY = center.Y + options.Base.Height / 2;
+        float baseXR = options.Base.Height / 2;
+        float baseYR = options.Base.Height / 4;
 
         // Triangle positioning from joystick ball.
         float triangleStart = joystickR + 2f;
         float triangleHalfWidth = joystickR / 2f;
         float edgeDist = triangleStart + joystickR;
 
-        Raylib.DrawEllipse(baseCX, baseCY, baseXR, baseYR, options.Base.FillColor);
-        Raylib.DrawEllipseLines(baseCX, baseCY, baseXR, baseYR, options.Base.OutlineColor);
+        Raylib.DrawEllipseV(new(baseCX, baseCY), baseXR, baseYR, options.Base.FillColor);
+        Raylib.DrawEllipseLinesV(new(baseCX, baseCY), baseXR, baseYR, options.Base.OutlineColor);
         Raylib.DrawLineEx(new Vector2(baseCX, baseCY), new Vector2(joystickCX, joystickCY), 2.0f, options.Base.OutlineColor);
 
-        Raylib.DrawCircle(joystickCX, joystickCY, joystickR, options.Base.FillColor);
-        Raylib.DrawCircleLines(joystickCX, joystickCY, joystickR, options.Base.OutlineColor);
+        Raylib.DrawCircleV(new(joystickCX, joystickCY), joystickR, options.Base.FillColor);
+        Raylib.DrawCircleLinesV(new(joystickCX, joystickCY), joystickR, options.Base.OutlineColor);
 
         if (options.Directions.HasFlag(AxisDirections.UP))
         {
@@ -771,7 +802,7 @@ public static class InputGraphics
             _ => (true, "?")
         };
 
-        if (stringInfo.isCenter) ImmediateText.Draw(stringInfo.message, new Vector2(cX, cY - offset / 2), textSettings with { FontSize = fontSize, Color = options.Base.IconColor });
-        else ImmediateText.Draw(stringInfo.message, new Vector2(cX, cY + options.Base.Height), textSettings with { FontSize = fontSize, Color = options.Base.IconColor });
+        if (stringInfo.isCenter) ImmediateText.Draw(stringInfo.message, new Vector2(cX, cY - offset / 2), textSettings with { FontSize = fontSize, Color = options.Base.TextColor });
+        else ImmediateText.Draw(stringInfo.message, new Vector2(cX, cY + (options.Base.Height * 1.2f)), textSettings with { FontSize = fontSize, Color = options.Base.TextColor });
     }
 }

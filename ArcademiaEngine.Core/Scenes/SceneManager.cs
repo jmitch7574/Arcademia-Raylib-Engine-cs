@@ -18,6 +18,8 @@ public static class SceneManager
     /// </summary>
     static Scene? nextScene;
 
+    public static bool SwappingScene => nextScene != null;
+
     /// <summary>
     /// Holds a collection of every class that inherits from Scene.
     /// </summary>
@@ -31,7 +33,10 @@ public static class SceneManager
     public static void Update()
     {
         if (Inspector.Active && Inspector.ShouldPauseGame) return;
-        currentScene.SceneUpdate();
+
+        Profiler.Start("Scene Update");
+        currentScene?.SceneUpdate();
+        Profiler.End("Scene Update");
     }
 
     /// <summary>
@@ -39,7 +44,7 @@ public static class SceneManager
     /// </summary>
     public static void Draw()
     {
-        currentScene.Draw();
+        currentScene?.Draw();
     }
 
     /// <summary>
@@ -48,7 +53,17 @@ public static class SceneManager
     /// <param name="scene"></param>
     public static void SetScene(Scene scene)
     {
-        nextScene = scene;
+        Transition.Begin(() =>
+        {
+            nextScene = scene;
+        }, 1f);
+    }
+
+    public static void SetSceneForce(Scene scene)
+    {
+        currentScene?.SceneEnd();
+        currentScene = scene;
+        currentScene.SceneStart();
     }
 
     /// <summary>
@@ -58,7 +73,9 @@ public static class SceneManager
     {
         if (nextScene != null)
         {
+            currentScene?.SceneEnd();
             currentScene = nextScene;
+            currentScene.SceneStart();
             nextScene = null;
         }
     }

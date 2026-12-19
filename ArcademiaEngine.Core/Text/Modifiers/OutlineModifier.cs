@@ -18,6 +18,8 @@ public class OutlineModifier : TextEffect
     /// </summary>
     public string Color { get; set; } = "#000000";
 
+    public OutlineModifier() { }
+
     public override void Modify(ref CharFX fx)
     {
 

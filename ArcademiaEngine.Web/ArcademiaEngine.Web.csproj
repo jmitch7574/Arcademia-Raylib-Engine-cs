@@ -8,6 +8,8 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <InvariantGlobalization>true</InvariantGlobalization>
     <WasmBuildNative>true</WasmBuildNative>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>link</TrimMode>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Raylib-cs\Raylib-cs.csproj" />
+    <PackageReference Include="Raylib-cs" Version="8.1.0" />
     <ProjectReference Include="..\ArcademiaEngine.Core\ArcademiaEngine.Core.csproj" />
     <ProjectReference Include="..\ArcademiaEngine.Game\ArcademiaEngine.Game.csproj" />
   </ItemGroup>
@@ -23,25 +25,48 @@
   <ItemGroup>
     <WasmExtraFilesToDeploy Include="index.html" />
     <WasmExtraFilesToDeploy Include="main.js" />
-  </ItemGroup>
-
-  <ItemGroup>
     <NativeFileReference Include="wasm/native/raylib.a" />
-    <Content Include="../Resources/**" Link="Resources/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <WasmFilesToIncludeInFileSystem Include="../Resources/**" TargetPath="Resources/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
-  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
-    <EmccFlags>-s USE_GLFW=3 -O3</EmccFlags>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
-    <WasmEmitSymbolMap>true</WasmEmitSymbolMap>
-    <EmccFlags>-sUSE_GLFW=3 -sVERBOSE=1 -O2 -g3 -sINITIAL_MEMORY=128MB -sMAXIMUM_MEMORY=2048MB -sALLOW_MEMORY_GROWTH=1</EmccFlags>
+  <!-- Prevent the trimmer from stripping types, constructors, or properties used via reflection in your game code -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="ArcademiaEngine.Core" />
+    <TrimmerRootAssembly Include="ArcademiaEngine.Game" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <EmccFlags>-s USE_GLFW=3 -O3 -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=128MB -s MAXIMUM_MEMORY=1024MB</EmccFlags>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
 
-  <PropertyGroup>
-  <!-- Tells Emscripten to bundle the solution's Resources folder into MEMFS at run-time -->
-    <EmccFlags>$(EmccFlags) --preload-file "$(MSBuildThisFileDirectory)..\Resources@Resources"</EmccFlags>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
+    <WasmEmitSymbolMap>true</WasmEmitSymbolMap>
+    <EmccFlags>-s USE_GLFW=3 -s VERBOSE=1 -O2 -g3 -s INITIAL_MEMORY=128MB -s MAXIMUM_MEMORY=2048MB -s ALLOW_MEMORY_GROWTH=1</EmccFlags>
   </PropertyGroup>
+
+  <!-- Automatically zips the published web output (AppBundle) into the solution Build folder -->
+  <Target Name="ZipWasmPublishOutput" AfterTargets="WasmTriggerPublishApp">
+    <PropertyGroup>
+      <BuildDateTime>$([System.DateTime]::Now.ToString('yyyy-MM-dd_HH-mm'))</BuildDateTime>
+      <ZipFileName>ArcademiaEngine_$(BuildDateTime)_Web_$(Configuration).zip</ZipFileName>
+      <ZipDestinationDir>$(MSBuildThisFileDirectory)..\Builds\</ZipDestinationDir>
+      <WasmAppBundleDir>$(MSBuildThisFileDirectory)bin\$(Configuration)\$(TargetFramework)\browser-wasm\AppBundle\</WasmAppBundleDir>
+    </PropertyGroup>
+    
+    <!-- Delete any .pdb files from the AppBundle directory -->
+    <ItemGroup>
+      <PdbFilesToDelete Include="$(WasmAppBundleDir)**\*.pdb" />
+    </ItemGroup>
+    <Delete Files="@(PdbFilesToDelete)" />
+
+    <MakeDir Directories="$(ZipDestinationDir)" />
+    
+    <!-- Zips the AppBundle contents directly so index.html is at the root of the zip for itch.io -->
+    <ZipDirectory
+        SourceDirectory="$(WasmAppBundleDir)"
+        DestinationFile="$(ZipDestinationDir)$(ZipFileName)"
+        Overwrite="true"/>
+  </Target>
 
 </Project>

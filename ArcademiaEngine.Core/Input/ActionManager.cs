@@ -99,7 +99,7 @@ public class ActionMap
     /// </summary>
     public static void Save()
     {
-        string json = JsonSerializer.Serialize(LoadedMap, GameJsonContext.Default.ActionMap);
+        string json = JsonSerializer.Serialize(LoadedMap, EngineJsonContext.Default.ActionMap);
         File.WriteAllText(Resources.GetPath(Path), json);
     }
 
@@ -118,7 +118,7 @@ public class ActionMap
 
         string json = r.ReadToEnd();
 
-        LoadedMap = JsonSerializer.Deserialize(json, GameJsonContext.Default.ActionMap);
+        LoadedMap = JsonSerializer.Deserialize(json, EngineJsonContext.Default.ActionMap);
     }
 
     /// <summary>

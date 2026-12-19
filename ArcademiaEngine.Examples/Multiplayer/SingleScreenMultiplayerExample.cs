@@ -14,7 +14,6 @@ namespace ArcademiaEngine.Examples.Multiplayer;
 /// </summary>
 public class SingleScreenMultiplayerExample : Scene
 {
-
     /// <summary>
     /// A class to hold player data for a given player slot.
     /// </summary>
@@ -54,7 +53,7 @@ public class SingleScreenMultiplayerExample : Scene
     /// <summary>
     /// List of players in scene.
     /// </summary>
-    readonly List<SplitscreenExamplePlayer> players;
+    List<SplitscreenExamplePlayer> players;
 
     /// <summary>
     /// The camera that focuses on all the players.
@@ -63,9 +62,13 @@ public class SingleScreenMultiplayerExample : Scene
 
     public SingleScreenMultiplayerExample() : base("SingleScreenMultiplayerExample")
     {
+    }
+
+    public override void SceneStart()
+    {
         // Initialise our players.
         players = [];
-        for (int i = 0; i < InputManager.MaxPlayers; i++)
+        for (int i = 0; i < InputManager.EngineMaxPlayers; i++)
         {
             players.Add(new SplitscreenExamplePlayer());
         }
@@ -78,7 +81,7 @@ public class SingleScreenMultiplayerExample : Scene
         camera = new Camera2D(new Vector2(320, 180), new Vector2(200, 200), 0, 1);
     }
 
-    ~SingleScreenMultiplayerExample()
+    public override void SceneEnd()
     {
         InputManager.PlayerJoined -= OnPlayerJoin;
     }
@@ -86,7 +89,7 @@ public class SingleScreenMultiplayerExample : Scene
     protected override void Update()
     {
         // Iterate over all possible player slots.
-        for (int i = 0; i < InputManager.MaxPlayers; i++)
+        for (int i = 0; i < InputManager.EngineMaxPlayers; i++)
         {
             PlayerSlot input = InputManager.Players[i];
 
@@ -105,7 +108,7 @@ public class SingleScreenMultiplayerExample : Scene
         float minY = float.PositiveInfinity;
         float maxY = float.NegativeInfinity;
 
-        for (int i = 0; i < InputManager.MaxPlayers; i++)
+        for (int i = 0; i < InputManager.EngineMaxPlayers; i++)
         {
             if (!InputManager.Players[i].IsActive) continue;
 
@@ -151,7 +154,7 @@ public class SingleScreenMultiplayerExample : Scene
             float visibleMaxY = camera.Target.Y + halfScreenHeight - 32f;
 
             // Clamp all active players within the visible bounds.
-            for (int i = 0; i < InputManager.MaxPlayers; i++)
+            for (int i = 0; i < InputManager.EngineMaxPlayers; i++)
             {
                 if (!InputManager.Players[i].IsActive) continue;
 
@@ -184,7 +187,7 @@ public class SingleScreenMultiplayerExample : Scene
         }
 
         // Draw all players.
-        for (int i = 0; i < InputManager.MaxPlayers; i++)
+        for (int i = 0; i < InputManager.EngineMaxPlayers; i++)
         {
             // Don't draw anything for inactive players.
             if (!InputManager.Players[i].IsActive)
@@ -199,7 +202,7 @@ public class SingleScreenMultiplayerExample : Scene
         Raylib.EndMode2D();
 
         // Draw Player Indicators.
-        for (int i = 0; i < InputManager.MaxPlayers; i++)
+        for (int i = 0; i < InputManager.EngineMaxPlayers; i++)
         {
             // Don't draw anything for inactive players.
             if (!InputManager.Players[i].IsActive)

@@ -1,0 +1,5 @@
+<linker>
+  <assembly fullname="ArcademiaEngine.Core" preserve="all">
+  
+  </assembly>
+</linker>

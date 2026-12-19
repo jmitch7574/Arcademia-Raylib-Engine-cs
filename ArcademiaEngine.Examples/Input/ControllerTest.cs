@@ -40,6 +40,10 @@ public class ControllerTest : Scene
 
     public ControllerTest() : base("ControllerTest")
     {
+    }
+
+    public override void SceneStart()
+    {
         // Load controller texture.
         controllerTex = Raylib.LoadTexture("Resources/engine/control-icons/controller.png");
 
@@ -83,7 +87,7 @@ public class ControllerTest : Scene
         };
     }
 
-    ~ControllerTest()
+    public override void SceneEnd()
     {
         Raylib.UnloadTexture(controllerTex);
     }
@@ -181,4 +185,5 @@ public class ControllerTest : Scene
 
         controllerId = (controllerId + InputManager.MaxControllerPolls) % InputManager.MaxControllerPolls;
     }
+
 }

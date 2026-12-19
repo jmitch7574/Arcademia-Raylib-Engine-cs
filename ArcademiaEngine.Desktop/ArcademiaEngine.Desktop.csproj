@@ -1,6 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="Raylib-cs" Version="8.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ArcademiaEngine.Game\ArcademiaEngine.Game.csproj" />
     <ProjectReference Include="..\ArcademiaEngine.Core\ArcademiaEngine.Core.csproj" />
   </ItemGroup>
@@ -10,30 +14,73 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
+    <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    
+    <!-- Restores reflection-based JSON serialization globally. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
 
-  <PropertyGroup>
-    <PublishSingleFile>true</PublishSingleFile>
-    <SelfContained>true</SelfContained>
-    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <DebugType>none</DebugType> 
-  </PropertyGroup>
-
-
+  <!-- Export a DESKTOP constant that the game can use. -->
   <PropertyGroup>
     <DefineConstants>$(DefineConstants);DESKTOP</DefineConstants>
   </PropertyGroup>
 
+  <!-- Copy game resources. -->
   <ItemGroup>
-    <!-- Recursively grabs all files from the solution-level Resources folder -->
     <Content Include="$(MSBuildThisFileDirectory)..\Resources\**\*.*">
       <Link>Resources\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
+
+  <!-- Trim the .exe and make it a singular file. -->
+  <PropertyGroup Condition="'$(Configuration)'=='Release' OR '$(Configuration)'=='Arcademia'">
+    <PublishAot>false</PublishAot>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+
+    <PublishReadyToRun>true</PublishReadyToRun>
+
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+
+    <OptimizationPreference>Speed</OptimizationPreference>
+    <StripSymbols>true</StripSymbols>
+  </PropertyGroup>
+
+  <!-- Ensure that required packages don't get trimmed. -->
+  <ItemGroup Condition="'$(Configuration)'=='Release' OR '$(Configuration)'=='Arcademia'">
+    <TrimmerRootAssembly Include="Arcademia.Achievements" />
+    <TrimmerRootAssembly Include="Arcademia.Leaderboards" />
+    <TrimmerRootAssembly Include="ArcademiaEngine.Core" />
+    <TrimmerRootAssembly Include="ArcademiaEngine.Game" />
+  </ItemGroup>
+
+  <!-- Automatically zips the published output into the solution-level Build folder -->
+  <Target Name="ZipPublishOutput" AfterTargets="Publish">
+    <PropertyGroup>
+      <BuildDateTime>$([System.DateTime]::Now.ToString('yyyy-MM-dd_HH-mm'))</BuildDateTime>
+      <ZipFileName>ArcademiaEngine_$(BuildDateTime)_$(Configuration).zip</ZipFileName>
+      <ZipDestinationDir>$(MSBuildThisFileDirectory)..\Builds\</ZipDestinationDir>
+    </PropertyGroup>
+
+    <!-- Delete any .pdb files from the publish directory so they aren't shipped -->
+    <ItemGroup>
+      <PdbFilesToDelete Include="$(PublishDir)**\*.pdb" />
+    </ItemGroup>
+    <Delete Files="@(PdbFilesToDelete)" />
+    
+    <MakeDir Directories="$(ZipDestinationDir)" />
+    
+    <ZipDirectory
+        SourceDirectory="$(PublishDir)"
+        DestinationFile="$(ZipDestinationDir)$(ZipFileName)"
+        Overwrite="true" />
+  </Target>
 
 </Project>

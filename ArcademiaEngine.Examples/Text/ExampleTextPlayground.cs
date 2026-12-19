@@ -31,6 +31,11 @@ public class ExampleTextPlayground : Scene, ISceneInspector
 
     public ExampleTextPlayground() : base("ExampleTextPlayground")
     {
+    }
+
+
+    public override void SceneEnd()
+    {
         // Load font at a large size to make scaling down sharp.
         jersey = Raylib.LoadFontEx("Resources/fonts/jersey_10.ttf", 80, null, 0);
 
@@ -44,6 +49,12 @@ public class ExampleTextPlayground : Scene, ISceneInspector
             VerticalAlignment = Alignment.Middle
         };
     }
+
+    public override void SceneStart()
+    {
+        Raylib.UnloadFont(jersey);
+    }
+
 
     public override void Draw()
     {

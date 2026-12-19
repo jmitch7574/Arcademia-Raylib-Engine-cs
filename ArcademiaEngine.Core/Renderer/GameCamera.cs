@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
+
+using ArcademiaEngine.Core;
 
 using Raylib_cs;
 
@@ -78,5 +81,77 @@ public static class GameCamera
         var current = ScopeStack.Pop();
         if (current.Type == CameraType.TwoD) Raylib.EndMode2D();
         else if (current.Type == CameraType.ThreeD) Raylib.EndMode3D();
+    }
+
+    public static Camera2D? GetCamera2D()
+    {
+        if (ScopeStack.Count < 1) return null;
+        if (ScopeStack.Peek().Type == CameraType.TwoD) return ScopeStack.Peek().Cam2D;
+        return null;
+    }
+
+    public static Rectangle GetCameraBounds(Camera2D camera, Viewport? targetViewport = null)
+    {
+        int screenWidth;
+        int screenHeight;
+        if (targetViewport != null)
+        {
+            screenWidth = targetViewport.Width;
+            screenHeight = targetViewport.Height;
+        }
+        else
+        {
+            screenWidth = (int)Viewport.GetCurrentViewportSize().X;
+            screenHeight = (int)Viewport.GetCurrentViewportSize().Y;
+        }
+
+        Vector2 topLeftScreen = new(0, 0);
+        Vector2 topRightScreen = new(screenWidth, 0);
+        Vector2 bottomLeftScreen = new(0, screenHeight);
+        Vector2 bottomRightScreen = new(screenWidth, screenHeight);
+
+        Vector2 topLeft = Raylib.GetScreenToWorld2D(topLeftScreen, camera);
+        Vector2 topRight = Raylib.GetScreenToWorld2D(topRightScreen, camera);
+        Vector2 bottomLeft = Raylib.GetScreenToWorld2D(bottomLeftScreen, camera);
+        Vector2 bottomRight = Raylib.GetScreenToWorld2D(bottomRightScreen, camera);
+
+        float minX = MathF.Min(MathF.Min(topLeft.X, topRight.X), MathF.Min(bottomLeft.X, bottomRight.X));
+        float maxX = MathF.Max(MathF.Max(topLeft.X, topRight.X), MathF.Max(bottomLeft.X, bottomRight.X));
+        float minY = MathF.Min(MathF.Min(topLeft.Y, topRight.Y), MathF.Min(bottomLeft.Y, bottomRight.Y));
+        float maxY = MathF.Max(MathF.Max(topLeft.Y, topRight.Y), MathF.Max(bottomLeft.Y, bottomRight.Y));
+
+        Rectangle bounds = new()
+        {
+            X = minX,
+            Y = minY,
+            Width = maxX - minX,
+            Height = maxY - minY
+        };
+
+        return bounds;
+    }
+
+    public static Vector2 GetCameraCenter(Camera2D camera)
+    {
+        int screenWidth = (int)Viewport.GetCurrentViewportSize().X;
+        int screenHeight = (int)Viewport.GetCurrentViewportSize().Y;
+
+        return (camera.Target + (new Vector2(screenWidth, screenHeight) / 2.0f - camera.Offset) / camera.Zoom);
+    }
+
+    public static void CameraScissorMode(Rectangle worldRect)
+    {
+        Vector2 worldTopLeft = new Vector2(worldRect.X, worldRect.Y);
+        Vector2 worldBottomRight = new Vector2(worldRect.X + worldRect.Width, worldRect.Y + worldRect.Height);
+
+        Vector2 screenTopLeft = Raylib.GetWorldToScreen2D(worldTopLeft, (Camera2D)GetCamera2D());
+        Vector2 screenBottomRight = Raylib.GetWorldToScreen2D(worldBottomRight, (Camera2D)GetCamera2D());
+
+        int x = (int)screenTopLeft.X;
+        int y = (int)screenTopLeft.Y;
+        int width = (int)(screenBottomRight.X - screenTopLeft.X);
+        int height = (int)(screenBottomRight.Y - screenTopLeft.Y);
+
+        Raylib.BeginScissorMode(x, y, width, height);
     }
 }

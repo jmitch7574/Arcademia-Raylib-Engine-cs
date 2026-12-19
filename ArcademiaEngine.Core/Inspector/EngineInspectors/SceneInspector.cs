@@ -37,6 +37,13 @@ public class SceneInspector : InspectorTab
         if (ImGui.Button("Load Scene"))
             ImGui.OpenPopup("Load Scene");
 
+        if (ImGui.IsPopupOpen("Load Scene"))
+        {
+            ImGui.SetNextWindowPos(new Vector2(Raylib.GetScreenWidth() - Inspector.InspectorWidth * 2, 0));
+            ImGui.SetNextWindowSize(new Vector2(Inspector.InspectorWidth, Raylib.GetScreenHeight()));
+        }
+
+
         // If the Load Scene button has been pressed.
         if (ImGui.BeginPopupModal("Load Scene", ImGuiWindowFlags.AlwaysAutoResize))
         {

@@ -32,10 +32,14 @@ public abstract class Scene
     /// </summary>
     public virtual void SceneUpdate()
     {
-        Lifetime += Raylib.GetFrameTime();
+        Lifetime += Time.DeltaTime;
         if (IsPaused) return;
         Update();
     }
+
+    public abstract void SceneStart();
+
+    public abstract void SceneEnd();
 
     /// <summary>
     /// Custom per-scene logic.

@@ -1,11 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\Raylib-cs\Raylib-cs.csproj" />
     <ProjectReference Include="..\ArcademiaEngine.Core\ArcademiaEngine.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Raylib-cs" Version="8.1.0" />
     <PackageReference Include="DotTiled" Version="1.0.0" />
     <PackageReference Include="ImGui.NET" Version="1.91.6.1" />
     <PackageReference Include="rlImgui-cs" Version="3.2.0" />

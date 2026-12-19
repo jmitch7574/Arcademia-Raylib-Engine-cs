@@ -59,6 +59,11 @@ public class ExampleTextEffects : Scene
 
     public ExampleTextEffects() : base("ExampleTextEffects")
     {
+    }
+
+
+    public override void SceneStart()
+    {
         // Load Jersey Font.
         jersey = Raylib.LoadFontEx("Resources/fonts/jersey_10.ttf", 80, null, 0);
 
@@ -90,6 +95,11 @@ public class ExampleTextEffects : Scene
             textObjects.Add(new(effect.Value, GetPosRight(), rightTextSettings));
             Increment();
         }
+    }
+
+    public override void SceneEnd()
+    {
+        Raylib.UnloadFont(jersey);
     }
 
     public override void Draw()

@@ -20,7 +20,7 @@ public class ExamplePlayerConnect : Scene
     /// <summary>
     /// Scene viewport.
     /// </summary>
-    readonly Viewport viewport;
+    Viewport viewport;
 
     /// <summary>
     /// Scene Width.
@@ -98,13 +98,17 @@ public class ExamplePlayerConnect : Scene
     public ExamplePlayerConnect(PlayerConnectConfig config) : base("ExamplePlayerConnect")
     {
         this.config = config;
+    }
 
+
+    public override void SceneStart()
+    {
         viewport = new Viewport(SceneWidth, SceneHeight);
 
-        if (this.config.MaxPlayers > InputManager.MaxPlayers)
+        if (this.config.MaxPlayers > InputManager.EngineMaxPlayers)
         {
             Inspector.Error("Cannot initialise PlayerConnect with more plays than engine limit");
-            SceneManager.SetScene(new RaylibLogo());
+            //SceneManager.SetScene(new RaylibLogo());
         }
 
         // Load micro textures.
@@ -116,7 +120,7 @@ public class ExamplePlayerConnect : Scene
         InputManager.IsListening = true;
     }
 
-    ~ExamplePlayerConnect()
+    public override void SceneEnd()
     {
         Raylib.UnloadTexture(keyboardMicro);
         Raylib.UnloadTexture(controllerMicro);
@@ -346,7 +350,7 @@ public class ExamplePlayerConnect : Scene
         if (Raylib.IsKeyPressed(KeyboardKey.Left))
             config.MaxPlayers--;
 
-        config.MaxPlayers = int.Clamp(config.MaxPlayers, 1, InputManager.MaxPlayers);
+        config.MaxPlayers = int.Clamp(config.MaxPlayers, 1, InputManager.EngineMaxPlayers);
 #endif
 
         if (InputManager.GetPlayerCount() >= config.MinPlayers && ActionMap.IsActionPressedGlobal("StartGame", false))

@@ -1,5 +1,11 @@
 {
     "dotrush.roslyn.projectOrSolutionFiles": [
-        "${WorkspaceFolder}/ArcademiaEngine.sln"
+        "/home/jake/Projects/Arcademia-Raylib-Template-cs/ArcademiaEngine.sln",
+        "/home/jake/Projects/Arcademia-Raylib-Template-cs/ArcademiaEngine.ArcademiaAPI/ArcademiaEngine.ArcademiaAPI.csproj",
+        "/home/jake/Projects/Arcademia-Raylib-Template-cs/ArcademiaEngine.Core/ArcademiaEngine.Core.csproj",
+        "/home/jake/Projects/Arcademia-Raylib-Template-cs/ArcademiaEngine.Desktop/ArcademiaEngine.Desktop.csproj",
+        "/home/jake/Projects/Arcademia-Raylib-Template-cs/ArcademiaEngine.Examples/ArcademiaEngine.Examples.csproj",
+        "/home/jake/Projects/Arcademia-Raylib-Template-cs/ArcademiaEngine.Game/ArcademiaEngine.Game.csproj",
+        "/home/jake/Projects/Arcademia-Raylib-Template-cs/ArcademiaEngine.Web/ArcademiaEngine.Web.csproj"
     ]
 }

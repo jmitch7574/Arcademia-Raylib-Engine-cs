@@ -71,7 +71,6 @@ public static class Inspector
     /// </summary>
     public const int ConsoleHeight = 200;
 
-
     /// <summary>
     /// Currently active InspectorTabs.
     /// </summary>
@@ -81,6 +80,8 @@ public static class Inspector
     /// List of outputted messages.
     /// </summary>
     private static readonly List<InspectorMessage> Messages = [];
+
+    public static event Action? OnInspectorInit;
 
     /// <summary>
     /// Initialse Dear ImGui and inspector systems.
@@ -94,6 +95,9 @@ public static class Inspector
         RegisterInspector(new EngineDetails());
         RegisterInspector(new SceneInspector());
         RegisterInspector(new InputInspector());
+        RegisterInspector(new ToastInspector());
+
+        OnInspectorInit?.Invoke();
     }
 
     /// <summary>
@@ -169,9 +173,13 @@ public static class Inspector
     /// </summary>
     /// <param name="screenWidth">Width of the game's window.</param>
     /// <param name="screenHeight">Height of the game's window.</param>
-    public static void Draw(int screenWidth, int screenHeight)
+    public static void Draw()
     {
         if (!Initialised || !Active) return;
+        if (SceneManager.SwappingScene) return;
+
+        int screenWidth = Raylib.GetScreenWidth();
+        int screenHeight = Raylib.GetScreenHeight();
 
         rlImGui.Begin();
 

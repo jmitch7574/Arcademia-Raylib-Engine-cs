@@ -19,7 +19,7 @@ public class InputInspector : InspectorTab
         // Toggle the ability for players to join.
         ImGui.Checkbox("Listening", ref InputManager.IsListening);
 
-        for (int i = 0; i < InputManager.MaxPlayers; i++)
+        for (int i = 0; i < InputManager.EngineMaxPlayers; i++)
         {
             if (InputManager.Players[i].IsActive)
             {

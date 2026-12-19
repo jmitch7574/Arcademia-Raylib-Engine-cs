@@ -24,7 +24,7 @@ public class WaveModifier : TextEffect
 
     public override void Modify(ref CharFX fx)
     {
-        float waveOffset = MathF.Sin((fx.Time * Speed) + (Frequency * (fx.GlyphIndexLine * 0.5f)));
-        fx.Offset.Y += waveOffset * Amplitude;
+        float waveOffset = float.Sin((fx.Time * Speed) + (Frequency * ((float)fx.GlyphIndexLine * 0.5f)));
+        fx.Offset.Y = waveOffset * Amplitude;
     }
 }

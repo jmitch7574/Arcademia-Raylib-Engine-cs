@@ -14,7 +14,7 @@ public class EasingsPlayground : Scene
     /// <summary>
     /// Scene viewport.
     /// </summary>
-    readonly Viewport viewport;
+    Viewport viewport;
 
     /// <summary>
     /// Oscillation Time.
@@ -62,7 +62,17 @@ public class EasingsPlayground : Scene
     public EasingsPlayground()
         : base("EasingsPlayground")
     {
+    }
+
+
+    public override void SceneStart()
+    {
         viewport = new Viewport(640, 360);
+    }
+
+    public override void SceneEnd()
+    {
+
     }
 
     protected override void Update()
@@ -131,16 +141,5 @@ public class EasingsPlayground : Scene
             5,
             Color.Red
         );
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return obj is EasingsPlayground playground &&
-               oscilTime == playground.oscilTime;
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine(oscilTime);
     }
 }

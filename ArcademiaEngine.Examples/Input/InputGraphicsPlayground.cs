@@ -38,6 +38,17 @@ public class InputGraphicsPlayground : Scene, ISceneInspector
         ResetOptions();
     }
 
+
+    public override void SceneStart()
+    {
+
+    }
+
+    public override void SceneEnd()
+    {
+
+    }
+
     protected override void Update()
     {
         // Swapping between input types.

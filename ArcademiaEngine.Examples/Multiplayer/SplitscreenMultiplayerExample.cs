@@ -73,7 +73,7 @@ public class SplitscreenMultiplayerExample : Scene
     /// <summary>
     /// List of players in scene.
     /// </summary>
-    readonly List<SplitscreenExamplePlayer> players;
+    List<SplitscreenExamplePlayer> players;
 
     /// <summary>
     /// Track the number of active players so that a divide update can occur when it changes.
@@ -83,13 +83,17 @@ public class SplitscreenMultiplayerExample : Scene
     /// <summary>
     /// A rich text object that demonstrates rich text in camera space.
     /// </summary>
-    readonly RichText greeting;
+    RichText greeting;
 
     public SplitscreenMultiplayerExample() : base("SplitscreenMultiplayerExample")
     {
+    }
+
+    public override void SceneStart()
+    {
         // Initialise our players.
         players = [];
-        for (int i = 0; i < InputManager.MaxPlayers; i++)
+        for (int i = 0; i < InputManager.EngineMaxPlayers; i++)
         {
             players.Add(new SplitscreenExamplePlayer());
         }
@@ -106,13 +110,18 @@ public class SplitscreenMultiplayerExample : Scene
         });
     }
 
+    public override void SceneEnd()
+    {
+
+    }
+
     protected override void Update()
     {
         // Begin tracking player count.
         int activePlayerCount = 0;
 
         // Iterate over all possible player slots.
-        for (int i = 0; i < InputManager.MaxPlayers; i++)
+        for (int i = 0; i < InputManager.EngineMaxPlayers; i++)
         {
             PlayerSlot input = InputManager.Players[i];
 
@@ -179,7 +188,7 @@ public class SplitscreenMultiplayerExample : Scene
         }
 
         // Iterate over all player slots.
-        for (int i = 0; i < InputManager.MaxPlayers; i++)
+        for (int i = 0; i < InputManager.EngineMaxPlayers; i++)
         {
             // Don't draw anything for inactive players.
             if (!InputManager.Players[i].IsActive)
@@ -207,7 +216,7 @@ public class SplitscreenMultiplayerExample : Scene
             greeting.Draw();
 
             // Draw other players faded.
-            for (int j = 0; j < InputManager.MaxPlayers; j++)
+            for (int j = 0; j < InputManager.EngineMaxPlayers; j++)
             {
                 // Don't draw anything for inactive players.
                 if (!InputManager.Players[j].IsActive)
@@ -232,7 +241,7 @@ public class SplitscreenMultiplayerExample : Scene
         // Draw divides to scene's viewport.
         viewport.Begin();
         Raylib.ClearBackground(Color.Black);
-        for (int i = 0; i < InputManager.MaxPlayers; i++)
+        for (int i = 0; i < InputManager.EngineMaxPlayers; i++)
         {
             if (!InputManager.Players[i].IsActive)
             {

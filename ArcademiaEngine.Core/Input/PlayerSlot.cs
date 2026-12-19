@@ -6,7 +6,7 @@ using Raylib_cs;
 /// Represents a slot that a player can inhabit.
 /// Players slots can be empty if no player is active in that slot.
 /// </summary>
-public struct PlayerSlot
+public class PlayerSlot
 {
     /// <summary>
     /// The slot index.
@@ -34,7 +34,7 @@ public struct PlayerSlot
     /// Get a string name for this player.
     /// </summary>
     /// <returns></returns>
-    public readonly string GetFriendlyName()
+    public string GetFriendlyName()
     {
         return $"Player: {PlayerIndex}";
     }
@@ -43,7 +43,7 @@ public struct PlayerSlot
     /// Get the players colour.
     /// </summary>
     /// <returns></returns>
-    public readonly Color GetColour()
+    public Color GetColour()
     {
         return InputManager.PlayerColours[PlayerIndex];
     }

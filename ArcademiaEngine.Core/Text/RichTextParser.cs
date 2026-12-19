@@ -61,6 +61,8 @@ public static class RichTextParser
     /// <returns></returns>
     public static List<RichChar> Parse(string input)
     {
+        input = input.Replace("&", "&amp;");
+
         var result = new List<RichChar>(input.Length);
         var effectStack = new Stack<TextEffect>();
 
@@ -84,16 +86,17 @@ public static class RichTextParser
                 {
                     // When the current token is a text effect definition.
                     case XmlNodeType.Element:
-
                         // Read the tag name from the element.
                         string tagName = xmlReader.Name.ToLower();
+
+                        // Check if the element is self-closing (<tag />) BEFORE moving through attributes
+                        bool isEmpty = xmlReader.IsEmptyElement;
 
                         // Try to find the matching TextEffect from the tag name.
                         if (TagTypeRegistry.TryGetValue(tagName, out Type effectType))
                         {
                             // Create a new instance of the matched TextEffect.
                             var effect = (TextEffect)Activator.CreateInstance(effectType);
-
 
                             if (xmlReader.HasAttributes)
                             {
@@ -109,8 +112,11 @@ public static class RichTextParser
                                 xmlReader.MoveToElement();
                             }
 
-                            // Add the TextEffect to our active effects stack.
-                            effectStack.Push(effect);
+                            // Only push to the stack if it is NOT a self-closing/empty element
+                            if (!isEmpty)
+                            {
+                                effectStack.Push(effect);
+                            }
                         }
                         break;
 
@@ -136,10 +142,10 @@ public static class RichTextParser
                 }
             }
         }
-        catch (XmlException)
+        catch (XmlException e)
         {
             // If there is an error during parsing, cleanly output the error to the inspector.
-            Inspector.Error($"[TEXT] Parser encounted an error on {input}");
+            Inspector.Error($"[TEXT] Parser encounted an error on {input}: {e}");
         }
 
         return result;

@@ -7,3 +7,4 @@ flake.nix
 flake.lock
 .vscode/settings.json
 imgui.ini
+Builds/*

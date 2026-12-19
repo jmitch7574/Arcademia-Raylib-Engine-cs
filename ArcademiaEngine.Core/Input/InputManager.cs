@@ -17,7 +17,9 @@ public class InputManager
     /// <summary>
     /// The maximum amount of players the game can support.
     /// </summary>
-    public const int MaxPlayers = 8;
+    public const int EngineMaxPlayers = 4;
+
+    public static int CurrentMaxPlayers = EngineMaxPlayers;
 
     /// <summary>
     /// How many controller slots will be polled by raylib for input.
@@ -28,6 +30,8 @@ public class InputManager
     /// Players.
     /// </summary>
     public static readonly PlayerSlot[] Players;
+
+    public static PlayerSlot[] ActivePlayers => Players.Where(p => p.IsActive == true).ToArray();
 
     /// <summary>
     /// Unique colours assigned to each player slot.
@@ -65,11 +69,11 @@ public class InputManager
     static InputManager()
     {
         // Allocate Player Slots.
-        Players = new PlayerSlot[MaxPlayers];
-        for (int i = 0; i < MaxPlayers; i++) Players[i] = new(i);
+        Players = new PlayerSlot[EngineMaxPlayers];
+        for (int i = 0; i < EngineMaxPlayers; i++) Players[i] = new(i);
 
         // Warn the user if there aren't enough colors to support maximum player count.
-        if (MaxPlayers > PlayerColours.Length)
+        if (EngineMaxPlayers > PlayerColours.Length)
         {
             Inspector.Warn("[INPUT]: Not enough colors to support maximum player count. Game will crash if player count exceeds colors.");
         }
@@ -77,13 +81,16 @@ public class InputManager
 
     public static void Update()
     {
+        CurrentMaxPlayers = Math.Clamp(CurrentMaxPlayers, 0, EngineMaxPlayers);
+        TrimPlayers(CurrentMaxPlayers);
+
         // Update player lifetimes.
         foreach (PlayerSlot player in Players)
         {
             if (player.IsActive)
             {
-                player.Input.Lifetime += Raylib.GetFrameTime();
-                player.Input.TimeSinceIdentifyingInput += Raylib.GetFrameTime();
+                player.Input.Lifetime += Time.DeltaTime;
+                player.Input.TimeSinceIdentifyingInput += Time.DeltaTime;
             }
         }
 
@@ -96,6 +103,7 @@ public class InputManager
             ClearDisconnectedPlayers();
         }
 
+        TrimPlayers(CurrentMaxPlayers);
     }
 
     /// <summary>
@@ -146,7 +154,7 @@ public class InputManager
         {
             // Check if the currenlty checked keyboard slot is taken.
             bool keyboardTaken = false;
-            for (int j = 0; j < MaxPlayers; j++)
+            for (int j = 0; j < EngineMaxPlayers; j++)
             {
                 if (Players[j].IsActive && Players[j].Input.IsKeyboard && Players[j].Input.InputIdx == i)
                 {
@@ -194,7 +202,7 @@ public class InputManager
 
             // If this controller is already registered, skip it.
             bool controllerTaken = false;
-            for (int j = 0; j < MaxPlayers; j++)
+            for (int j = 0; j < EngineMaxPlayers; j++)
             {
                 if (Players[j].IsActive && !Players[j].Input.IsKeyboard && Players[j].Input.IsConnected &&
                     Players[j].Input.InputIdx == gamepadIdx)
@@ -236,7 +244,7 @@ public class InputManager
     /// </summary>
     private static void CheckPlayerDrops()
     {
-        for (int i = 0; i < MaxPlayers; i++)
+        for (int i = 0; i < EngineMaxPlayers; i++)
         {
             if (Players[i].IsActive && Players[i].Input.IsConnected && Players[i].Input.IsActionPressed("DropOut"))
             {
@@ -251,7 +259,7 @@ public class InputManager
     /// </summary>
     private static void CheckControllerDisconnects()
     {
-        for (int i = 0; i < MaxPlayers; i++)
+        for (int i = 0; i < EngineMaxPlayers; i++)
         {
             if (Players[i].IsActive && Players[i].Input.IsConnected && !Players[i].Input.IsKeyboard)
             {
@@ -259,6 +267,8 @@ public class InputManager
                 {
                     Players[i].Input.IsConnected = false;
                     PlayerDisconnected?.Invoke(i);
+
+                    ToastManager.AddToast(new Toast("Controller Disconnected", $"Player {i + 1}'s controller has disconnected", "controller"));
                 }
             }
         }
@@ -358,5 +368,27 @@ public class InputManager
         return Players.Any(ps => ps.IsActive && !ps.Input.IsConnected)
             ? Players.First(ps => ps.IsActive && !ps.Input.IsConnected).PlayerIndex
             : -1;
+    }
+
+    public static void TrimPlayers(int newPlayerCount)
+    {
+        int trackedPlayerCount = 0;
+        int indexTracker = 0;
+
+        while (trackedPlayerCount < newPlayerCount)
+        {
+            if (indexTracker >= EngineMaxPlayers) return;
+
+            PlayerSlot player = Players[indexTracker++];
+
+            if (player.IsActive) trackedPlayerCount++;
+        }
+
+        for (int i = indexTracker; i < EngineMaxPlayers; i++)
+        {
+            PlayerSlot player = Players[i];
+
+            player.IsActive = false;
+        }
     }
 }

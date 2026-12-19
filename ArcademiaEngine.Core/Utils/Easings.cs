@@ -32,6 +32,12 @@ public static class Easings
         return 1 - InCubic((1 - t) * 2) / 2;
     }
 
+    public static float OutInCubic(float t)
+    {
+        if (t < 0.5) return OutCubic(t * 2) / 2;
+        return 1 - OutCubic((1 - t) * 2) / 2;
+    }
+
     public static float InQuart(float t) => t * t * t * t;
 
     public static float OutQuart(float t) => 1 - InQuart(1 - t);
@@ -54,11 +60,25 @@ public static class Easings
         return 1 - InQuint((1 - t) * 2) / 2;
     }
 
+    public static float OutInQuint(float t)
+    {
+        if (t < 0.5)
+            return OutQuint(t * 2) / 2;
+        return 1 - OutQuint((1 - t) * 2) / 2;
+    }
+
     public static float InSine(float t) => 1 - (float)Math.Cos(t * Math.PI / 2);
 
     public static float OutSine(float t) => (float)Math.Sin(t * Math.PI / 2);
 
     public static float InOutSine(float t) => (float)(Math.Cos(t * Math.PI) - 1) / -2;
+
+    public static float OutInSine(float t)
+    {
+        if (t < 0.5)
+            return OutSine(t * 2) / 2;
+        return 1 - OutSine((1 - t) * 2) / 2;
+    }
 
     public static float InExpo(float t) => (float)Math.Pow(2, 10 * (t - 1));
 
@@ -145,5 +165,15 @@ public static class Easings
         if (t < 0.5)
             return InBounce(t * 2) / 2;
         return 1 - InBounce((1 - t) * 2) / 2;
+    }
+
+    public static float DramaticText(float t)
+    {
+        if (t < 0.25)
+            return float.Lerp(0, 0.4f, t * 4f);
+        else if (t >= 0.25 && t < 0.75)
+            return float.Lerp(0.4f, 0.6f, (t - 0.25f) * 2f);
+        else
+            return float.Lerp(0.6f, 1f, (t - 0.75f) * 4f);
     }
 }

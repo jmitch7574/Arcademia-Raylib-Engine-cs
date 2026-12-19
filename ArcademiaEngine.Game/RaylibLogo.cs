@@ -94,10 +94,19 @@ public class RaylibLogo : Scene
         logoPositionY = viewport.Height / 2 - 128;
     }
 
+    public override void SceneStart()
+    {
+
+    }
+
+    public override void SceneEnd()
+    {
+
+    }
 
     protected override void Update()
     {
-        timer += Raylib.GetFrameTime();
+        timer += Time.DeltaTime;
         if (state == State.Blinking)
         {
             // Stay in the blinking state for the first 2 seconds.

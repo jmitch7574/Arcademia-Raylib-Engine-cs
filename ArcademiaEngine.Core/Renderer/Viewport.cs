@@ -7,8 +7,10 @@ namespace ArcademiaEngine.Core;
 /// <summary>
 /// Wrapper logic for Render Textures.
 /// </summary>
-public class Viewport
+public class Viewport : IDisposable
 {
+    bool isDisposed;
+
     /// <summary>
     /// The render texture that belongs to this viewport.
     /// </summary>
@@ -30,15 +32,46 @@ public class Viewport
     /// </summary>
     protected static Stack<Viewport> activeViewports = [];
 
+    /// <summary>
+    /// The main viewport that the game renders to.
+    /// </summary>
+    /// <value></value>
+    public static Viewport MainViewport { get; private set; }
+
     public Viewport(int width, int height)
     {
         RenderTexture = Raylib.LoadRenderTexture(width, height);
+        Raylib.SetTextureFilter(RenderTexture.Texture, TextureFilter.Point);
+        Raylib.SetTextureWrap(RenderTexture.Texture, TextureWrap.Clamp);
+
+        Console.WriteLine($"Viewport created with dimensions: {width}x{height}");
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (isDisposed) return;
+
+        if (disposing)
+        {
+            if (RenderTexture.Id != 0)
+            {
+                Raylib.UnloadRenderTexture(RenderTexture);
+                RenderTexture = default;
+            }
+        }
+
+        isDisposed = true;
     }
 
     ~Viewport()
     {
-        // Ensure render texture is properly unloaded when viewport is discarded.
-        Raylib.UnloadRenderTexture(RenderTexture);
+        Dispose(false);
     }
 
     /// <summary>
@@ -85,19 +118,26 @@ public class Viewport
     /// </summary>
     /// <param name="rec">What position to draw to.</param>
     /// <param name="col">Viewport tint.</param>
-    public void Draw(Rectangle? rec = null, Color? col = null)
+    /// <param name="rotation">Rotation angle in degrees.</param>
+    public void Draw(Rectangle? rec = null, Color? col = null, float rotation = 0)
     {
         Vector2 size = GetCurrentViewportSize();
-        rec ??= new Rectangle(0, 0, size.X, size.Y);
-        col ??= Color.White;
+        Rectangle dest = rec ?? new Rectangle(0, 0, size.X, size.Y);
+        Color tint = col ?? Color.White;
+
+        // Calculate the center of the destination rectangle to use as the rotation origin
+        Vector2 origin = new Vector2(dest.Width / 2f, dest.Height / 2f);
+
+        dest.X += origin.X;
+        dest.Y += origin.Y;
 
         Raylib.DrawTexturePro(
             RenderTexture.Texture,
             new Rectangle(0, 0, Width, -Height),
-            (Rectangle)rec,
-            new Vector2(0, 0),
-            0,
-            (Color)col
+            dest,
+            origin,
+            rotation,
+            tint
         );
     }
 
@@ -157,4 +197,33 @@ public class Viewport
 
         return rectangles;
     }
+
+    public Viewport? GetParentViewport()
+    {
+        if (activeViewports.Count < 2) return null;
+        if (activeViewports.Peek() != this) return null;
+        return activeViewports.ElementAt(1);
+    }
+
+    public bool SizeEquals(Viewport other)
+    {
+        return Width == other.Width && Height == other.Height;
+    }
+
+    // == Main Viewport Functions
+
+    public static void InitialiseMainViewport()
+    {
+        MainViewport = new Viewport(Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
+    }
+
+    public static void UpdateMainViewport()
+    {
+        if (MainViewport.Width != Raylib.GetScreenWidth() | MainViewport.Height != Raylib.GetScreenHeight())
+        {
+            // If the game's window has changed size, update the main viewport.
+            MainViewport = new Viewport(Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
+        }
+    }
+
 }

@@ -62,38 +62,92 @@ public struct TextSettings
     /// </summary>
     public bool PixelPerfect = true;
 
+    /// <summary>
+    /// Force a value to use for line spacing isntead of font height.
+    /// </summary>
+    public float? OverrideLineSpacing = null;
+
+    public float Rotation = 0;
+
     public TextSettings()
     {
     }
 }
 
-/// <summary>
-/// A static class for drawing basic text to the screen without the need of an object reference.
-/// </summary>
 public static class ImmediateText
 {
     /// <summary>
-    /// Draw basic text to the screen.
+    /// Draw a single character to the screen with settings, alignment support, and outlines.
     /// </summary>
-    /// <param name="text">Text to draw.</param>
-    /// <param name="position">Where to draw the text.</param>
-    /// <param name="settings">Settings to draw the text with.</param>
-    public static void Draw(string text, Vector2 position, TextSettings settings)
+    public static void DrawCharacter(char character, Vector2 position, TextSettings settings, Color? outlineColor = null, float outlineSize = 1)
     {
         // Set text filtering.
         if (settings.PixelPerfect) Raylib.SetTextureFilter(settings.Font.Texture, TextureFilter.Point);
         else Raylib.SetTextureFilter(settings.Font.Texture, TextureFilter.Bilinear);
 
-        // Calculate spacing.
+        string singleCharStr = character.ToString();
         float spacing = MathF.Floor(settings.FontSize / 10f);
+        Vector2 charSize = Raylib.MeasureTextEx(settings.Font, singleCharStr, settings.FontSize, spacing);
 
-        // Split text into lines.
+        // Apply alignment adjustments relative to the target position for a single character
+        float currentX = settings.HorizontalAlignment switch
+        {
+            Alignment.Start => position.X,
+            Alignment.Middle => position.X - (charSize.X / 2f),
+            Alignment.End => position.X - charSize.X,
+            _ => position.X
+        };
+
+        float currentY = settings.VerticalAlignment switch
+        {
+            Alignment.Start => position.Y,
+            Alignment.Middle => position.Y - (charSize.Y / 2f),
+            Alignment.End => position.Y - charSize.Y,
+            _ => position.Y
+        };
+
+        Vector2 basePos = new Vector2(currentX + charSize.X / 2, currentY + settings.FontSize / 2);
+        Vector2 origin = new Vector2(charSize.X / 2, settings.FontSize / 2);
+
+        if (outlineColor != null)
+        {
+            Color outlineCol = (Color)outlineColor;
+
+            Raylib.DrawTextPro(settings.Font, singleCharStr, basePos + new Vector2(-outlineSize, 0), origin, settings.Rotation, settings.FontSize, spacing, outlineCol);
+            Raylib.DrawTextPro(settings.Font, singleCharStr, basePos + new Vector2(outlineSize, 0), origin, settings.Rotation, settings.FontSize, spacing, outlineCol);
+            Raylib.DrawTextPro(settings.Font, singleCharStr, basePos + new Vector2(0, -outlineSize), origin, settings.Rotation, settings.FontSize, spacing, outlineCol);
+            Raylib.DrawTextPro(settings.Font, singleCharStr, basePos + new Vector2(0, outlineSize), origin, settings.Rotation, settings.FontSize, spacing, outlineCol);
+
+            Raylib.DrawTextPro(settings.Font, singleCharStr, basePos + new Vector2(-outlineSize, -outlineSize), origin, settings.Rotation, settings.FontSize, spacing, outlineCol);
+            Raylib.DrawTextPro(settings.Font, singleCharStr, basePos + new Vector2(-outlineSize, outlineSize), origin, settings.Rotation, settings.FontSize, spacing, outlineCol);
+            Raylib.DrawTextPro(settings.Font, singleCharStr, basePos + new Vector2(outlineSize, -outlineSize), origin, settings.Rotation, settings.FontSize, spacing, outlineCol);
+            Raylib.DrawTextPro(settings.Font, singleCharStr, basePos + new Vector2(outlineSize, outlineSize), origin, settings.Rotation, settings.FontSize, spacing, outlineCol);
+        }
+
+        Raylib.DrawTextPro(
+            settings.Font,
+            singleCharStr,
+            basePos,
+            origin,
+            settings.Rotation,
+            settings.FontSize,
+            spacing,
+            settings.Color
+        );
+    }
+
+    /// <summary>
+    /// Draw basic text to the screen.
+    /// </summary>
+    public static void Draw(string text, Vector2 position, TextSettings settings, Color? outlineColor = null, float outlineSize = 1)
+    {
+        if (settings.PixelPerfect) Raylib.SetTextureFilter(settings.Font.Texture, TextureFilter.Point);
+        else Raylib.SetTextureFilter(settings.Font.Texture, TextureFilter.Bilinear);
+
+        float spacing = MathF.Floor(settings.FontSize / 10f);
         string[] lines = text.Split('\n');
-
-        // Calculate the full text size for positioning.
         Vector2 fullTextSize = Raylib.MeasureTextEx(settings.Font, text, settings.FontSize, spacing);
 
-        // Calculate the starting Y position based on line count.
         float blockStartY = settings.VerticalAlignment switch
         {
             Alignment.Start => position.Y,
@@ -105,8 +159,6 @@ public static class ImmediateText
         for (int i = 0; i < lines.Length; i++)
         {
             string line = lines[i];
-
-            // Calculate the starting X based on the current line's width.
             Vector2 lineSize = Raylib.MeasureTextEx(settings.Font, line, settings.FontSize, spacing);
 
             float currentX = settings.HorizontalAlignment switch
@@ -117,25 +169,19 @@ public static class ImmediateText
                 _ => position.X
             };
 
-            float currentY = blockStartY + (i * (settings.FontSize + spacing));
+            float currentY = blockStartY + (i * (settings.OverrideLineSpacing ?? (settings.FontSize + spacing)));
 
             for (int c = 0; c < line.Length; c++)
             {
-                // Draw each character.
                 char letter = line[c];
+
+                TextSettings charSettings = settings;
+                charSettings.HorizontalAlignment = Alignment.Start;
+                charSettings.VerticalAlignment = Alignment.Start;
+
+                DrawCharacter(letter, new Vector2(currentX, currentY), charSettings, outlineColor, outlineSize);
+
                 string singleCharStr = letter.ToString();
-
-                float letterY = currentY;
-
-                Raylib.DrawTextEx(
-                    settings.Font,
-                    singleCharStr,
-                    new Vector2((int)currentX, (int)letterY),
-                    settings.FontSize,
-                    spacing,
-                    settings.Color
-                );
-
                 float charWidth = Raylib.MeasureTextEx(settings.Font, singleCharStr, settings.FontSize, spacing).X;
                 currentX += charWidth + spacing;
             }
