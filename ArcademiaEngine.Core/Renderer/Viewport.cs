@@ -219,10 +219,23 @@ public class Viewport : IDisposable
 
     public static void UpdateMainViewport()
     {
-        if (MainViewport.Width != Raylib.GetScreenWidth() | MainViewport.Height != Raylib.GetScreenHeight())
+        if (MainViewport == null) return;
+
+        if (Engine.Fullscreen)
         {
-            // If the game's window has changed size, update the main viewport.
-            MainViewport = new Viewport(Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
+            if (MainViewport.Width != Raylib.GetScreenWidth() | MainViewport.Height != Raylib.GetScreenHeight())
+            {
+                // If the game's window has changed size, update the main viewport.
+                MainViewport = new Viewport(Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
+            }
+        }
+        else
+        {
+            if (MainViewport.Width != Engine.WindowedResolution.X | MainViewport.Height != Engine.WindowedResolution.Y)
+            {
+                // If the game's window has changed size, update the main viewport.
+                MainViewport = new Viewport((int)Engine.WindowedResolution.X, (int)Engine.WindowedResolution.Y);
+            }
         }
     }
 

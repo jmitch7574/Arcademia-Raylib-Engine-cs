@@ -1,3 +1,5 @@
+using System.Numerics;
+
 using Raylib_cs;
 
 namespace ArcademiaEngine.Core;
@@ -11,6 +13,8 @@ public struct EngineConfig
     public bool IsArcademia;
     public bool EnableInspector;
 }
+
+public record ResolutionOption(int Width, int Height, string Label);
 
 public static class Engine
 {
@@ -26,6 +30,32 @@ public static class Engine
 
     public static bool IsInspectorEnabled() => config.EnableInspector;
 
+    public static bool Fullscreen
+    {
+        get;
+        set
+        {
+            field = value;
+            RefreshScreen();
+        }
+    }
+
+    public static Vector2 WindowedResolution
+    {
+        get;
+        set
+        {
+            field = value;
+            RefreshScreen();
+        }
+    }
+
+    public static ResolutionOption[] resolutions =
+    [
+        new(1920, 1080,  "1920 x 1080 (Standard Arcademia)"),
+        new(1600, 1200,  "1600 x 1200 (NWU)")
+    ];
+
     public static void InitialiseEngine(EngineConfig engineConfig)
     {
         // Set engine settings.
@@ -39,6 +69,8 @@ public static class Engine
 
         // Initialise systems.
         InputGraphics.Init();
+
+        WindowedResolution = new(1920, 1080);
 
         if (Engine.IsInspectorEnabled())
         {
@@ -70,10 +102,56 @@ public static class Engine
 
     }
 
+    public static void RefreshScreen()
+    {
+        Raylib.ClearWindowState(ConfigFlags.FullscreenMode);
+        Raylib.ClearWindowState(ConfigFlags.BorderlessWindowMode);
+
+        if (Fullscreen)
+        {
+            Raylib.SetWindowState(ConfigFlags.FullscreenMode);
+            Raylib.SetWindowState(ConfigFlags.BorderlessWindowMode);
+        }
+        else
+        {
+            Vector2 targetResolution = WindowedResolution;
+#if DEBUG
+            targetResolution.X += Inspector.InspectorWidth;
+            targetResolution.Y += Inspector.ConsoleHeight;
+#endif
+            Raylib.SetWindowSize((int)targetResolution.X, (int)targetResolution.Y);
+        }
+
+        if (Raylib.IsWindowReady()) Viewport.UpdateMainViewport();
+    }
+
     public static void ShutdownEngine()
     {
         if (IsInspectorEnabled())
             Inspector.Shutdown();
+    }
+
+    public static void TakeScreenshot()
+    {
+        DateTime now = DateTime.UtcNow;
+        string screenshotPath = UserDataProvider.CreatePath(
+            Path.Combine("Screenshots", $"{now:yyyy-MM-dd-HH-mm-ss}.png"));
+
+        Image image = Raylib.LoadImageFromTexture(Viewport.MainViewport.RenderTexture.Texture);
+        Raylib.ImageFlipVertical(ref image);
+        try
+        {
+            Raylib.ExportImage(image, screenshotPath);
+            ToastManager.AddToast(new Toast("Screenshot Taken", "", "screenshot"));
+        }
+        catch
+        {
+            ToastManager.AddToast(new Toast("Screenshot Failed", "", "screenshot-failed"));
+        }
+        finally
+        {
+            Raylib.UnloadImage(image);
+        }
     }
 
 }

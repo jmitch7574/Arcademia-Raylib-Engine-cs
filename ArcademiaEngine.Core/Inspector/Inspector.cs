@@ -89,6 +89,7 @@ public static class Inspector
     public static void Init()
     {
         Initialised = true;
+        Active = true;
         rlImGui.Setup(true);
         Inspector.Log("INSPECTOR: initialised");
 
@@ -160,12 +161,6 @@ public static class Inspector
     public static void Update()
     {
         if (!Initialised) return;
-
-        // Check if the inspector has been toggled.
-        if (Raylib.IsKeyPressed(KeyboardKey.Grave))
-        {
-            Active = !Active;
-        }
     }
 
     /// <summary>
@@ -175,11 +170,27 @@ public static class Inspector
     /// <param name="screenHeight">Height of the game's window.</param>
     public static void Draw()
     {
-        if (!Initialised || !Active) return;
+        if (!Initialised) return;
         if (SceneManager.SwappingScene) return;
 
         int screenWidth = Raylib.GetScreenWidth();
         int screenHeight = Raylib.GetScreenHeight();
+
+        if (Engine.Fullscreen)
+        {
+            rlImGui.Begin();
+            ImGui.SetNextWindowPos(new Vector2(50, 50));
+            ImGui.SetNextWindowSize(new Vector2(140, 55));
+            ImGui.Begin("Fullscreen", ImGuiWindowFlags.NoCollapse);
+            if (ImGui.Button("Exit Fullscreen"))
+            {
+                Engine.Fullscreen = false;
+            }
+            ImGui.End();
+            rlImGui.End();
+
+            return;
+        }
 
         rlImGui.Begin();
 

@@ -88,24 +88,7 @@ public static class Acre
 
         if (Raylib.IsKeyPressed(KeyboardKey.F11))
         {
-            DateTime now = DateTime.UtcNow;
-            string screenshotPath = UserDataProvider.CreatePath(
-                Path.Combine("Screenshots", $"{now:yyyy-MM-dd-HH-mm-ss}.png"));
-
-            Image image = Raylib.LoadImageFromScreen();
-            try
-            {
-                Raylib.ExportImage(image, screenshotPath);
-                ToastManager.AddToast(new Toast("Screenshot Taken", "", "screenshot"));
-            }
-            catch
-            {
-                ToastManager.AddToast(new Toast("Screenshot Failed", "", "screenshot-failed"));
-            }
-            finally
-            {
-                Raylib.UnloadImage(image);
-            }
+            Engine.TakeScreenshot();
         }
 
 
@@ -135,24 +118,21 @@ public static class Acre
         Viewport.MainViewport.End();
 
         if (Inspector.Active)
-            Viewport.MainViewport.Draw(new Rectangle(0, 0, Viewport.MainViewport.Width - Inspector.InspectorWidth, Viewport.MainViewport.Height - Inspector.ConsoleHeight));
+            Viewport.MainViewport.Draw(new Rectangle(0, 0, Viewport.MainViewport.Width, Viewport.MainViewport.Height));
         else
             Viewport.MainViewport.Draw();
 
         Transition.Draw();
 
 
-        if (Engine.IsInspectorEnabled())
+        if (Inspector.Active)
         {
             Raylib.SetMouseScale(1, 1);
             Inspector.Draw();
         }
+
         Profiler.End("Draw Tick");
 
-#if DEBUG
-        Raylib.DrawFPS(10, 10);
-        Profiler.DrawOverlay(10, 50);
-#endif
 
         Raylib.EndDrawing();
 

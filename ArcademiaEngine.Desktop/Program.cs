@@ -1,7 +1,6 @@
 ﻿using System.Numerics;
 
 using ArcademiaEngine.Core;
-using ArcademiaEngine.Examples.Easing;
 using ArcademiaEngine.Game;
 
 using Raylib_cs;
@@ -30,12 +29,6 @@ public class Program
 		ArcademiaAPI.Leaderboard.Configure();
 #endif
 
-		int currentMonitor = Raylib.GetCurrentMonitor();
-
-		// Query the exact dimensions and position of that specific monitor
-		int monitorWidth = Raylib.GetMonitorWidth(currentMonitor);
-		int monitorHeight = Raylib.GetMonitorHeight(currentMonitor);
-		Vector2 monitorPos = Raylib.GetMonitorPosition(currentMonitor);
 
 		// Initialize desktop window.
 
@@ -43,17 +36,17 @@ public class Program
 		// == FORCE 1080p
 		Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint | ConfigFlags.BorderlessWindowMode);
 		Raylib.InitWindow(1920, 1080, GameConstants.GameName);
+		Engine.WindowedResolution = new Vector2(1920, 1080);
+		Engine.Fullscreen = false;
 #else
 		// == DEFAULT SETTINGS
-		Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint | ConfigFlags.BorderlessWindowMode | ConfigFlags.FullscreenMode | ConfigFlags.ResizableWindow);
-		Raylib.InitWindow(monitorWidth, monitorHeight, GameConstants.GameName);
+		Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint | ConfigFlags.BorderlessWindowMode | ConfigFlags.FullscreenMode);
+		Raylib.InitWindow(1, 1, GameConstants.GameName);
+
+		Engine.WindowedResolution = new Vector2(Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
+		Engine.Fullscreen = true;
 #endif
 
-		// == FORCE 1080p
-		// Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint | ConfigFlags.BorderlessWindowMode);
-		// Raylib.InitWindow(1920, 1080, GameConstants.GameName);
-
-		Raylib.SetWindowPosition((int)monitorPos.X, (int)monitorPos.Y);
 		Raylib.InitAudioDevice();
 
 
@@ -65,7 +58,7 @@ public class Program
 		SceneManager.LoadAssemblyIntoSceneMap(typeof(Acre).Assembly);
 
 		// Load Example Scenes into scene manager
-		SceneManager.LoadAssemblyIntoSceneMap(typeof(EasingsPlayground).Assembly);
+		SceneManager.LoadAssemblyIntoSceneMap(typeof(ArcademiaEngine.Examples.Easing.EasingsPlayground).Assembly);
 #endif
 
 		// Run the game.

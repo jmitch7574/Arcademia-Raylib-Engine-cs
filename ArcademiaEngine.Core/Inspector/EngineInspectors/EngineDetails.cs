@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Numerics;
 using System.Runtime.InteropServices;
 
 using ImGuiNET;
@@ -10,7 +11,7 @@ namespace ArcademiaEngine.Core;
 /// <summary>
 /// Draws details abotu the engine
 /// </summary>
-public sealed class EngineDetails : InspectorTab
+public sealed class EngineDetails() : InspectorTab("Engine")
 {
     private const int MinFps = 15;
     private const int UncappedFps = 360;
@@ -21,10 +22,8 @@ public sealed class EngineDetails : InspectorTab
     private readonly Process GameProcess = Process.GetCurrentProcess();
     private const int bytesToMB = 1048576;
 
-
-    public EngineDetails() : base("Engine")
-    {
-    }
+    private static int currentResolutionOption = 0;
+    string[] resolutionLabels = Engine.resolutions.Select(r => r.Label).ToArray();
 
     protected override void DrawInspectorItems()
     {
@@ -44,8 +43,20 @@ public sealed class EngineDetails : InspectorTab
 
         // Performance
         ImGui.SeparatorText("Performance");
-        ImGui.Text($"FPS: {1 / Time.DeltaTime}");
-        ImGui.Text($"Resolution: {Raylib.GetScreenWidth()}x{Raylib.GetScreenHeight()}");
+        ImGui.Text($"FPS: {float.Floor(1 / Time.DeltaTime)}");
+        ImGui.Text($"Screen Resolution: {Raylib.GetScreenWidth()}x{Raylib.GetScreenHeight()}");
+        ImGui.Text($"Engine Resolution: {Engine.WindowedResolution.X}x{Engine.WindowedResolution.Y}");
+
+        if (ImGui.Combo("Resolution Options", ref currentResolutionOption, resolutionLabels, resolutionLabels.Length))
+        {
+            Vector2 newRes = new(Engine.resolutions[currentResolutionOption].Width, Engine.resolutions[currentResolutionOption].Height);
+            Engine.WindowedResolution = newRes;
+        }
+
+        if (ImGui.Button(Engine.Fullscreen ? "Exit Fullscreen" : "Enter Fullscreen"))
+        {
+            Engine.Fullscreen = true;
+        }
 
         // Dynamic FPS limiter slider.
         string format = targetFps >= UncappedFps ? "Uncapped" : "%d FPS";
@@ -68,5 +79,19 @@ public sealed class EngineDetails : InspectorTab
         ImGui.Text($"Total Memory Assigned to Dotnet Process: {GameProcess.PrivateMemorySize64 / bytesToMB} MB");
         ImGui.Text($"Total Memory Used: {GC.GetTotalMemory(false) / bytesToMB} MB");
 
+        ImGui.SeparatorText("Profiler");
+
+        Color textColor(double time) => time switch
+        {
+            <= 0.1 => Color.Green,
+            < 1 => Color.Yellow,
+            _ => Color.Red
+        };
+
+        foreach (var pair in Profiler.Timings)
+        {
+            string text = $"{pair.Key}: {pair.Value:F2} ms";
+            ImGui.TextColored(Raylib.ColorNormalize(textColor(pair.Value)), text);
+        }
     }
 }
