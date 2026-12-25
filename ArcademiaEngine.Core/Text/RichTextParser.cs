@@ -1,188 +1,127 @@
 using System.Globalization;
 using System.Reflection;
-using System.Xml;
+using System.Text;
+using System.Text.RegularExpressions;
+
+using ArcademiaEngine.Core.Text.Modifiers;
 
 namespace ArcademiaEngine.Core.Text;
 
 /// <summary>
-/// Represents a single character that has had TextEffects applied.
+/// A parsed character. Arrays are shared by every character in the same run.
+/// Effects are ordered outermost first, so inner tags override outer ones.
 /// </summary>
-public class RichChar
-{
-    /// <summary>
-    /// The character to draw.
-    /// </summary>
-    public char Character;
-
-    /// <summary>
-    /// A set of TextEffects to apply to the character.
-    /// </summary>
-    public List<TextEffect> ActiveEffects;
-
-    public RichChar(char character, IEnumerable<TextEffect> activeEffects)
-    {
-        Character = character;
-        ActiveEffects = new List<TextEffect>(activeEffects);
-    }
-}
+public readonly record struct RichChar(char Character, TextEffect[] Effects, OutlineModifier[] Outlines);
 
 /// <summary>
-/// A parser that turns an XML string into a list of Rich Characters.
+/// Parses BBCode such as [color=red]hi[/color]. Never throws on bad markup:
+/// anything that isn't a known tag is shown as literal text.
 /// </summary>
 public static class RichTextParser
 {
-    /// <summary>
-    /// A set of available TextEffects.
-    /// </summary>
-    private static readonly Dictionary<string, Type> TagTypeRegistry = new();
+    private static readonly Dictionary<string, Type> Registry = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Use reflection to compile the list of TextEffects.
-    /// </summary>
+    // [tag] [/tag] [tag=value] [tag a=1 b="two words"]
+    private static readonly Regex Tag = new(
+        @"\G\[(?<close>/)?(?<name>\w+)(?:=(?<value>""[^""]*""|[^\]\s]+))?" +
+        @"(?:\s+(?<key>\w+)=(?<val>""[^""]*""|[^\]\s]+))*\s*\]",
+        RegexOptions.Compiled);
+
     static RichTextParser()
     {
         foreach (var type in Assembly.GetExecutingAssembly().GetTypes())
         {
-            if (typeof(TextEffect).IsAssignableFrom(type) && !type.IsAbstract)
-            {
-                var attr = type.GetCustomAttribute<TextTagAttribute>();
-                if (attr != null)
-                {
-                    TagTypeRegistry[attr.TagName] = type;
-                }
-            }
+            if (type.IsAbstract || !typeof(TextEffect).IsAssignableFrom(type)) continue;
+
+            var attr = type.GetCustomAttribute<TextTagAttribute>();
+            if (attr != null) Registry[attr.TagName] = type;
         }
     }
 
-    /// <summary>
-    /// Takes an XML body and converts it into a series of rich characters.
-    /// </summary>
-    /// <param name="input">The XML string body</param>
-    /// <returns></returns>
     public static List<RichChar> Parse(string input)
     {
-        input = input.Replace("&", "&amp;");
-
         var result = new List<RichChar>(input.Length);
-        var effectStack = new Stack<TextEffect>();
+        var open = new List<(string Name, TextEffect Effect)>();
 
-        // Don't require the XML string have a full body.
-        var settings = new XmlReaderSettings
+        TextEffect[] effects = [];
+        OutlineModifier[] outlines = [];
+
+        for (int i = 0; i < input.Length; i++)
         {
-            ConformanceLevel = ConformanceLevel.Fragment,
-            CheckCharacters = false
-        };
+            char c = input[i];
 
-        // Initialise xml reader.
-        using var xmlReader = XmlReader.Create(new System.IO.StringReader(input), settings);
-
-        // Read the xml in a try statement in case parsing errors occur.
-        try
-        {
-            while (xmlReader.Read())
+            if (c == '[')
             {
-                // Read XML tokens.
-                switch (xmlReader.NodeType)
+                Match m = Tag.Match(input, i);
+                if (m.Success && TryApply(m, open, result, effects, outlines))
                 {
-                    // When the current token is a text effect definition.
-                    case XmlNodeType.Element:
-                        // Read the tag name from the element.
-                        string tagName = xmlReader.Name.ToLower();
-
-                        // Check if the element is self-closing (<tag />) BEFORE moving through attributes
-                        bool isEmpty = xmlReader.IsEmptyElement;
-
-                        // Try to find the matching TextEffect from the tag name.
-                        if (TagTypeRegistry.TryGetValue(tagName, out Type effectType))
-                        {
-                            // Create a new instance of the matched TextEffect.
-                            var effect = (TextEffect)Activator.CreateInstance(effectType);
-
-                            if (xmlReader.HasAttributes)
-                            {
-                                // Parse each individual attribute into TextEffect properties.
-                                while (xmlReader.MoveToNextAttribute())
-                                {
-                                    string attrName = xmlReader.Name.Equals(tagName, StringComparison.OrdinalIgnoreCase)
-                                        ? "Value"
-                                        : xmlReader.Name;
-
-                                    SetPropertyFromAttribute(effect, attrName, xmlReader.Value);
-                                }
-                                xmlReader.MoveToElement();
-                            }
-
-                            // Only push to the stack if it is NOT a self-closing/empty element
-                            if (!isEmpty)
-                            {
-                                effectStack.Push(effect);
-                            }
-                        }
-                        break;
-
-                    // When the xml token is a piece of text to be rendered in game.
-                    case XmlNodeType.Text:
-                        // Attach the currently active stack directly to every character.
-                        string text = xmlReader.Value;
-                        for (int i = 0; i < text.Length; i++)
-                        {
-                            result.Add(new RichChar(text[i], effectStack));
-                        }
-                        break;
-
-                    // When the xml token is the ending of a tag.
-                    case XmlNodeType.EndElement:
-                        // Remove the newest effect from the stack.
-                        string closeTag = xmlReader.Name.ToLower();
-                        if (TagTypeRegistry.ContainsKey(closeTag) && effectStack.Count > 0)
-                        {
-                            effectStack.Pop();
-                        }
-                        break;
+                    effects = open.Select(o => o.Effect).ToArray();
+                    outlines = effects.OfType<OutlineModifier>().ToArray();
+                    i += m.Length - 1;
+                    continue;
                 }
             }
-        }
-        catch (XmlException e)
-        {
-            // If there is an error during parsing, cleanly output the error to the inspector.
-            Inspector.Error($"[TEXT] Parser encounted an error on {input}: {e}");
+
+            if (c != '\r') result.Add(new RichChar(c, effects, outlines));
         }
 
         return result;
     }
 
-    /// <summary>
-    /// Tries to assign a string value to a TextEffects property.
-    /// </summary>
-    /// <param name="instance">The text effect.</param>
-    /// <param name="propName">The name of the property to be assigned to.</param>
-    /// <param name="propValue">The string value to be parsed.</param>
-    private static void SetPropertyFromAttribute(object instance, string propName, string propValue)
+    private static bool TryApply(Match m, List<(string Name, TextEffect Effect)> open,
+        List<RichChar> result, TextEffect[] effects, OutlineModifier[] outlines)
     {
-        // Get the target property from the text effect using the property name given.
-        PropertyInfo? prop = instance.GetType().GetProperty(
-            propName,
-            BindingFlags.IgnoreCase | BindingFlags.Public | BindingFlags.Instance);
+        string name = m.Groups["name"].Value;
+        bool closing = m.Groups["close"].Success;
 
-        // If the property has been found and is writable.
-        if (prop != null && prop.CanWrite)
+        // Escapes for literal brackets.
+        if (!closing && name is "lb" or "rb")
         {
-            try
-            {
-                // Convert string XML values to property types (float, int, bool, etc.).
-                object convertedValue = Convert.ChangeType(propValue, prop.PropertyType, CultureInfo.InvariantCulture);
-                prop.SetValue(instance, convertedValue);
-            }
-            catch
-            {
-                // If the parse fails then output error to the inspector.
-                Inspector.Error($"[TEXT] Parser encounted invalid type assignment on value {propValue} to property {propName}");
-            }
+            result.Add(new RichChar(name == "lb" ? '[' : ']', effects, outlines));
+            return true;
         }
-        else
+
+        if (!Registry.TryGetValue(name, out Type? type)) return false;
+
+        if (closing)
         {
-            // If a writable property cannot be found then output error to the inspector.
-            Inspector.Error($"[TEXT] Parser could not find writable property {propName}");
+            // Close the most recent tag with this name, even if tags are misnested.
+            int index = open.FindLastIndex(o => o.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) return false;
+            open.RemoveAt(index);
+            return true;
+        }
+
+        var effect = (TextEffect)Activator.CreateInstance(type)!;
+
+        if (m.Groups["value"].Success) Set(effect, "Value", m.Groups["value"].Value);
+
+        var keys = m.Groups["key"].Captures;
+        var values = m.Groups["val"].Captures;
+        for (int i = 0; i < keys.Count; i++) Set(effect, keys[i].Value, values[i].Value);
+
+        open.Add((name, effect));
+        return true;
+    }
+
+    private static void Set(object target, string property, string raw)
+    {
+        PropertyInfo? prop = target.GetType().GetProperty(
+            property, BindingFlags.IgnoreCase | BindingFlags.Public | BindingFlags.Instance);
+
+        if (prop == null || !prop.CanWrite)
+        {
+            Inspector.Error($"[TEXT] Parser could not find writable property {property}");
+            return;
+        }
+
+        try
+        {
+            prop.SetValue(target, Convert.ChangeType(raw.Trim('"'), prop.PropertyType, CultureInfo.InvariantCulture));
+        }
+        catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException)
+        {
+            Inspector.Error($"[TEXT] Invalid value {raw} for property {property}");
         }
     }
 }

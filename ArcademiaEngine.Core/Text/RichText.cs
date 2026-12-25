@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Reflection.Metadata;
 
 using ArcademiaEngine.Core;
 using ArcademiaEngine.Core.Text.Modifiers;
@@ -9,215 +8,309 @@ using Raylib_cs;
 namespace ArcademiaEngine.Core.Text;
 
 /// <summary>
-/// Text object that is able to make use of TextEffects to create dynamic text.
+/// Dynamic text. Pipeline: parse (text changes), layout (text/font/size changes),
+/// effects (once per glyph per frame), draw (outlines, then fills).
 /// </summary>
 public class RichText
 {
-    /// <summary>
-    /// The rich text to be displayed. 
-    /// </summary>
-    public string Text
-    {
-        get;
-        set
-        {
-            field = value;
-            richCharacters = RichTextParser.Parse(value);
-            cachedLines = null;   // add this
-            Lifetime = 0;
-        }
-    }
+    private readonly record struct Glyph(RichChar Source, Vector2 Offset, int Column);
 
-    /// <summary>
-    /// Position of the rich text object.
-    /// </summary>
+    private List<RichChar> characters = [];
+    private readonly List<Glyph> glyphs = [];
+    private CharFX[] frame = [];
+    private Color?[] glowColorsMemory = [];
+    private bool dirty = true;
+    private (uint, float, Alignment, Alignment) layoutKey;
+
+    private string richString = "";
+
     public Vector2 Position;
-
-    /// <summary>
-    /// Settings used to draw rich text.
-    /// </summary>
     public TextSettings Settings;
-
-    /// <summary>
-    /// The processed list of rich characters to be drawn.
-    /// </summary>
-    private List<RichChar> richCharacters = [];
-
-    /// <summary>
-    /// How long this rich text has been processing.
-    /// </summary>
-    public double Lifetime = 0.0f;
-
-    /// <summary>
-    /// The extra space between characters.
-    /// </summary>
-    float Spacing => Settings.FontSize / 10f;
-
-    /// <summary>
-    /// The tint that applies to every part of this text. Including alpha.
-    /// </summary>
+    public double Lifetime;
     public Color Modulate = Color.White;
 
-    private List<List<RichChar>>? cachedLines;
+    private static Texture2D glowTexture;
 
-
-    /// <summary>
-    /// The Rich Characters split into Lines.
-    /// </summary>
-    List<List<RichChar>> Lines
+    /// <summary>Wrap width in pixels. 0 disables wrapping.</summary>
+    public float MaxWidth
     {
-        get
-        {
-            if (cachedLines != null) return cachedLines;
-
-            List<List<RichChar>> lines = [];
-            List<RichChar> currentLine = [];
-            foreach (var rc in richCharacters)
-            {
-                if (rc.Character == '\n') { lines.Add(currentLine); currentLine = []; }
-                else currentLine.Add(rc);
-            }
-            if (currentLine.Count > 0) lines.Add(currentLine);
-
-            cachedLines = lines;
-            return cachedLines;
-        }
+        get;
+        set { field = value; dirty = true; }
     }
 
-    /// <summary>
-    /// Total Height of the text block.
-    /// </summary>
-    float TotalHeight => Lines.Count * Settings.FontSize + (Lines.Count - 1) * Spacing;
+    /// <summary>How many characters to show (typewriter effect). -1 shows all.</summary>
+    public int VisibleCharacters = -1;
 
     public RichText(string text, Vector2 position, TextSettings settings)
     {
-        Text = text;
         Position = position;
         Settings = settings;
+        SetText(text);
     }
 
-    ~RichText()
+    public void Restart() => Lifetime = 0;
+
+    public void SetText(string text, bool restart = false)
     {
-
+        if (restart) Lifetime = 0;
+        if (text == richString) return;
+        richString = text;
+        characters = RichTextParser.Parse(text);
+        dirty = true;
     }
 
-    /// <summary>
-    /// Draws Rich Text to screen.
-    /// </summary>
     public void Draw()
     {
         Lifetime += Time.DeltaTime;
-        DrawPass();
+
+        var key = (Settings.Font.Texture.Id, (float)Settings.FontSize,
+                   Settings.HorizontalAlignment, Settings.VerticalAlignment);
+        if (dirty || key != layoutKey)
+        {
+            Layout();
+            layoutKey = key;
+            dirty = false;
+        }
+
+        int count = VisibleCharacters < 0 ? glyphs.Count : Math.Min(VisibleCharacters, glyphs.Count);
+        ApplyEffects(count);
+        DrawGlows(count);
+        DrawHightlights(count);
+        DrawOutlines(count);
+        DrawFills(count);
     }
 
-    /// <summary>
-    /// Draw all characters.
-    /// </summary>
-    /// <param name="targetEffect">Target rich characters with this specific text effect, if null then draw every character.</param>
-    private void DrawPass()
+    private void Layout()
     {
-        // Index Tracking.
-        int globalCharIndex = 0;
-        int totalChars = richCharacters.Count;
+        glyphs.Clear();
 
-        // Iterate through each line.
-        for (int lineIndex = 0; lineIndex < Lines.Count; lineIndex++)
+        float size = Settings.FontSize;
+        float spacing = size / 10f;
+        float scale = size / Settings.Font.BaseSize;
+
+        var advances = new float[characters.Count];
+        for (int i = 0; i < advances.Length; i++)
         {
-            List<RichChar> line = Lines[lineIndex];
+            char c = characters[i].Character;
+            if (c == '\n') continue;
 
-            // Measure line width.
-            string lineText = new string(line.Select(c => c.Character).ToArray());
-            Vector2 lineSize = Raylib.MeasureTextEx(Settings.Font, lineText, Settings.FontSize, Spacing);
+            GlyphInfo info = Raylib.GetGlyphInfo(Settings.Font, c);
+            float width = info.AdvanceX != 0
+                ? info.AdvanceX
+                : Raylib.GetGlyphAtlasRec(Settings.Font, c).Width + info.OffsetX;
+            advances[i] = width * scale;
+        }
 
-            // Anchor is always the viewport's own center.
-            float originX = Position.X;
-            float originY = Position.Y;
+        // Split into lines on newlines and, optionally, word wrap.
+        var lines = new List<(int Start, int End)>();
+        int start = 0, lastSpace = -1;
+        float x = 0;
 
-            float currentX = Settings.HorizontalAlignment switch
+        for (int i = 0; i < characters.Count; i++)
+        {
+            char c = characters[i].Character;
+            if (c == '\n')
             {
-                Alignment.Start => originX,
-                Alignment.Middle => originX - (lineSize.X / 2f),
-                Alignment.End => originX - lineSize.X,
-                _ => originX
+                lines.Add((start, i));
+                start = i + 1;
+                lastSpace = -1;
+                x = 0;
+                continue;
+            }
+
+            if (MaxWidth > 0 && c != ' ' && i > start && x + advances[i] > MaxWidth)
+            {
+                // Break at the last space, or mid-word if there isn't one.
+                int end = lastSpace >= start ? lastSpace : i;
+                lines.Add((start, end));
+                start = lastSpace >= start ? lastSpace + 1 : i;
+                lastSpace = -1;
+
+                x = 0;
+                for (int j = start; j < i; j++) x += advances[j] + spacing;
+            }
+
+            if (c == ' ') lastSpace = i;
+            x += advances[i] + spacing;
+        }
+        if (start < characters.Count) lines.Add((start, characters.Count));
+
+        // Position every glyph relative to Position, so moving text is free.
+        float height = lines.Count * size + Math.Max(0, lines.Count - 1) * spacing;
+        float y = Settings.VerticalAlignment switch
+        {
+            Alignment.Middle => -height / 2f,
+            Alignment.End => -height,
+            _ => 0
+        };
+
+        foreach (var (from, to) in lines)
+        {
+            float width = 0;
+            for (int i = from; i < to; i++) width += advances[i] + (i > from ? spacing : 0);
+
+            float penX = Settings.HorizontalAlignment switch
+            {
+                Alignment.Middle => -width / 2f,
+                Alignment.End => -width,
+                _ => 0
             };
 
-            float blockStartY = Settings.VerticalAlignment switch
+            for (int i = from; i < to; i++)
             {
-                Alignment.Start => originY,
-                Alignment.Middle => originY - (TotalHeight / 2f),
-                Alignment.End => originY - TotalHeight,
-                _ => originY
+                glyphs.Add(new Glyph(characters[i], new Vector2(penX, y), i - from));
+                penX += advances[i] + spacing;
+            }
+
+            y += size + spacing;
+        }
+
+        if (frame.Length < glyphs.Count) frame = new CharFX[glyphs.Count];
+        if (glowColorsMemory.Length < glyphs.Count) glowColorsMemory = new Color?[glyphs.Count];
+    }
+
+    private void ApplyEffects(int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Glyph glyph = glyphs[i];
+
+            CharFX fx = new()
+            {
+                Char = glyph.Source.Character,
+                GlyphIndexLine = glyph.Column,
+                GlyphIndex = i,
+                GlyphCount = glyphs.Count,
+                Time = (float)Lifetime,
+                Offset = Vector2.Zero,
+                Color = Settings.Color,
+                Alpha = 255,
+                Visible = true
             };
 
-            // Offset Y by line index.
-            float currentY = blockStartY + (lineIndex * (Settings.FontSize + Spacing));
-
-            // Iterate and draw characters.
-            for (int c = 0; c < line.Count; c++)
+            foreach (TextEffect effect in glyph.Source.Effects)
             {
-                RichChar richChar = line[c];
-                char singleChar = richChar.Character;
+                effect.Modify(ref fx);
+                if (effect is GlowModifier { Inherit: true }) glowColorsMemory[i] = fx.Color;
+            }
 
-                CharFX fx = new()
-                {
-                    Char = singleChar,
-                    GlyphIndexLine = c,
-                    GlyphIndex = globalCharIndex,
-                    GlyphCount = totalChars,
-                    Time = (float)Lifetime,
-                    Offset = Vector2.Zero,
-                    Color = Settings.Color,
-                    Alpha = 255,
-                    Visible = true
-                };
+            frame[i] = fx;
+        }
+    }
 
-                // Apply all active effects for this character.
-                foreach (var effect in richChar.ActiveEffects)
-                {
-                    effect.Modify(ref fx);
-                }
+    // All outlines go first so they never cover a neighbouring letter.
+    private void DrawOutlines(int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            CharFX fx = frame[i];
+            if (!fx.Visible || fx.Char == ' ') continue;
 
-                string singleCharStr = fx.Char.ToString();
+            Vector2 pos = Position + glyphs[i].Offset + fx.Offset;
 
-                // Draw Character.
-                if (fx.Visible)
-                {
-                    Vector2 drawPos = new Vector2(
-                        (currentX + fx.Offset.X),
-                        (currentY + fx.Offset.Y)
-                    );
+            foreach (OutlineModifier outline in glyphs[i].Source.Outlines)
+            {
+                Color color = outline.GetColor();
+                color.A = (byte)(color.A * Math.Clamp((int)fx.Alpha, 0, 255) / 255);
+                color = Raylib.ColorTint(color, Modulate);
 
-                    foreach (OutlineModifier om in richChar.ActiveEffects.OfType<OutlineModifier>())
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
                     {
-                        Color col = om.GetColor();
-                        Raylib.DrawTextEx(Settings.Font, singleCharStr, drawPos + new Vector2(-om.Size, 0), Settings.FontSize, Spacing, col);
-                        Raylib.DrawTextEx(Settings.Font, singleCharStr, drawPos + new Vector2(+om.Size, 0), Settings.FontSize, Spacing, col);
-                        Raylib.DrawTextEx(Settings.Font, singleCharStr, drawPos + new Vector2(0, -om.Size), Settings.FontSize, Spacing, col);
-                        Raylib.DrawTextEx(Settings.Font, singleCharStr, drawPos + new Vector2(0, +om.Size), Settings.FontSize, Spacing, col);
-
-                        Raylib.DrawTextEx(Settings.Font, singleCharStr, drawPos + new Vector2(-om.Size, -om.Size), Settings.FontSize, Spacing, col);
-                        Raylib.DrawTextEx(Settings.Font, singleCharStr, drawPos + new Vector2(-om.Size, +om.Size), Settings.FontSize, Spacing, col);
-                        Raylib.DrawTextEx(Settings.Font, singleCharStr, drawPos + new Vector2(+om.Size, -om.Size), Settings.FontSize, Spacing, col);
-                        Raylib.DrawTextEx(Settings.Font, singleCharStr, drawPos + new Vector2(+om.Size, +om.Size), Settings.FontSize, Spacing, col);
+                        if (dx == 0 && dy == 0) continue;
+                        Raylib.DrawTextCodepoint(Settings.Font, fx.Char,
+                            pos + new Vector2(dx, dy) * outline.Size, Settings.FontSize, color);
                     }
+            }
+        }
+    }
 
-                    Raylib.DrawTextEx(
-                        Settings.Font,
-                        singleCharStr,
-                        drawPos,
-                        Settings.FontSize,
-                        Spacing,
-                        fx.Color with { A = (byte)fx.Alpha }
-                    );
-                }
+    private void DrawHightlights(int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            CharFX fx = frame[i];
+            if (!fx.Visible || fx.Char == ' ') continue;
 
-                // Move X along by character width.
-                float charWidth = Raylib.MeasureTextEx(Settings.Font, singleCharStr, Settings.FontSize, Spacing).X;
-                currentX += charWidth + Spacing;
+            Vector2 pos = Position + glyphs[i].Offset + fx.Offset;
 
-                globalCharIndex++;
+            foreach (TextEffect effect in glyphs[i].Source.Effects)
+            {
+                if (effect is not HighlightModifier highlight) continue;
+
+                Color color = highlight.GetColor();
+                color.A = (byte)(color.A * Math.Clamp((int)fx.Alpha, 0, 255) / 255);
+                color = Raylib.ColorTint(color, Modulate);
+
+                Raylib.DrawRectangleRec(new Rectangle(pos + new Vector2(-Settings.FontSize / 3, 0), new Vector2(Settings.FontSize)), color);
+            }
+        }
+    }
+
+
+    private void GuaranteeGlowTexture()
+    {
+        if (glowTexture.Id != 0) return;
+
+        Image image = Raylib.GenImageGradientRadial(64, 64, 0f, Color.White, new Color(255, 255, 255, 0));
+        glowTexture = Raylib.LoadTextureFromImage(image);
+        Raylib.UnloadImage(image);
+        Raylib.SetTextureFilter(glowTexture, TextureFilter.Bilinear);
+    }
+
+    private void DrawGlows(int count)
+    {
+        GuaranteeGlowTexture();
+
+        bool blending = false;
+        var source = new Rectangle(0, 0, glowTexture.Width, glowTexture.Height);
+        float scale = (float)Settings.FontSize / Settings.Font.BaseSize;
+        float size = Settings.FontSize;
+
+        for (int i = 0; i < count; i++)
+        {
+            CharFX fx = frame[i];
+            if (!fx.Visible || fx.Char == ' ') continue;
+
+            foreach (TextEffect effect in glyphs[i].Source.Effects)
+            {
+                if (effect is not GlowModifier glow) continue;
+
+                size = Settings.FontSize * glow.Radius;
+
+                // Only switch blend mode if something actually glows
+                if (!blending) { Raylib.BeginBlendMode(BlendMode.Additive); blending = true; }
+
+                float width = Raylib.GetGlyphAtlasRec(Settings.Font, fx.Char).Width * scale;
+                Vector2 centre = Position + glyphs[i].Offset + fx.Offset
+                                 + new Vector2(width, Settings.FontSize) / 2f;
+
+                Color color = Raylib.ColorTint(glowColorsMemory[i] ?? fx.Color, Modulate);
+                float alpha = fx.Alpha * (Modulate.A / 255f) * 0.25f * glow.Strength / 2;
+                color.A = (byte)Math.Clamp(alpha, 0, 255);
+
+                Raylib.DrawTexturePro(glowTexture, source,
+                    new Rectangle(centre.X - size, centre.Y - size / 2, size * 2, size),
+                    Vector2.Zero, 0, color);
             }
         }
 
+        if (blending) Raylib.EndBlendMode();
+    }
+
+    private void DrawFills(int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            CharFX fx = frame[i];
+            if (!fx.Visible || fx.Char == ' ') continue;
+
+            Color color = fx.Color;
+            color.A = (byte)Math.Clamp((int)fx.Alpha, 0, 255);
+
+            Raylib.DrawTextCodepoint(Settings.Font, fx.Char,
+                Position + glyphs[i].Offset + fx.Offset, Settings.FontSize,
+                Raylib.ColorTint(color, Modulate));
+        }
     }
 }

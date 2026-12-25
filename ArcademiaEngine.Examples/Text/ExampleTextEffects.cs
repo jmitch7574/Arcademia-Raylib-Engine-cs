@@ -13,11 +13,6 @@ namespace ArcademiaEngine.Examples.Text;
 public class ExampleTextEffects : Scene
 {
     /// <summary>
-    /// Scene viewport.
-    /// </summary>
-    readonly Viewport viewport = new(640, 360);
-
-    /// <summary>
     /// Font used within the scene on all text.
     /// </summary>
     private Font jersey;
@@ -40,20 +35,21 @@ public class ExampleTextEffects : Scene
     /// <summary>
     /// A list of effects to display.
     /// </summary>
-    /// <returns></returns>
     private readonly Dictionary<string, string> items = new()
-    {
-        {"Color:", """<color value="#ff0000">red</color> <color value="#00ff00">green</color> <color value="#0000ff">blue</color>"""},
-        {"Fade:", $"""<fade InTime="0" OutTime="{TransitionDuration}">Let there be fading</fade>"""},
-        {"Glow:", $"""<glow Strength="1.5">Shine!!! <color value="#ff0000">all the colours!!!</color></glow>"""},
-        {"Item:", """Bring me <item>five billion monies</item>"""},
-        {"Outline:", """I love being <outline color="#ff0000">OUTLINED TEXT!!!!</outline> but what if I had a <outline Size="5" color="#0000ff">BIG BLUE OUTLINE</outline>"""},
-        {"Rainbow:", """<rainbow>rainbows!!!</rainbow> and <rainbow Speed="0.5" Sat="0.2" Val="0.8">pastel rainbows!!!!</rainbow>"""},
-        {"Sparkle:", """<sparkle Freq="10" Colors="#d50000, #a04800, #570000">Villains</sparkle> and <sparkle Freq="5" Colors="#000f84, #00aeff, #00e1ff">Heroes</sparkle>"""},
-        {"Sparkle (Outline):", """<outline color="#d50000"><sparkle Freq="10" Colors="#d50000, #a04800, #570000">Villains</sparkle></outline> and <outline color="#00e1ff"><sparkle Freq="5" Colors="#000f84, #00aeff, #00e1ff">Heroes</sparkle></outline>"""},
-        {"Wave:", "<wave>im waving wave back</wave>"},
-        {"Everything:", """<rainbow Speed="0.5" Sat="0.2" Val="0.8"><wave><glow Strength="1.5">The Everything Text</glow></wave></rainbow>"""},
-    };
+{
+    {"Color:", "[color=#ff0000]red[/color] [color=#00ff00]green[/color] [color=#0000ff]blue[/color]"},
+    {"Fade:", $"[fade InTime=0 OutTime={TransitionDuration}]Let there be fading[/fade]"},
+    {"Glow:", "[glow Strength=1 radius=1.5]Shine!!! [color=#ff0000]all the colours!!![/color][/glow]"},
+    {"Inheriting Glow:", "[rainbow][glow Strength=5 Radius=1.5 Inherit=true][color=#ffffff][outline color=#000000]The inheriting glow[/outline][/color][/glow][/rainbow]"},
+    {"Item:", "Bring me [item]five billion monies[/item]"},
+    {"Outline:", "I love being [outline color=#ff0000]OUTLINED TEXT!!!![/outline] but what if I had a [highlight color=#0000ff]BIG BLUE HIGHLIGHT[/highlight]"},
+    {"Rainbow:", "[rainbow]rainbows!!![/rainbow] and [rainbow Speed=0.5 Sat=0.2 Val=0.8]pastel rainbows!!!![/rainbow]"},
+    {"Sparkle:", """[sparkle Freq=10 Colors="#d50000, #a04800, #570000"]Villains[/sparkle] and [sparkle Freq=5 Colors="#000f84, #00aeff, #00e1ff"]Heroes[/sparkle]"""},
+    {"Sparkle (Outline):", """[outline color=#d50000][sparkle Freq=10 Colors="#d50000, #a04800, #570000"]Villains[/sparkle][/outline] and [outline color=#00e1ff][sparkle Freq=5 Colors="#000f84, #00aeff, #00e1ff"]Heroes[/sparkle][/outline]"""},
+    {"Sparkle (Outline & Fade):", $"""[fade InTime=0 OutTime={TransitionDuration}][outline color=#d50000][sparkle Freq=10 Colors="#d50000, #a04800, #570000"]Villains[/sparkle][/outline] and [outline color=#00e1ff][sparkle Freq=5 Colors="#000f84, #00aeff, #00e1ff"]Heroes[/sparkle][/outline][/fade]"""},
+    {"Wave:", "[wave]im waving wave back[/wave]"},
+    {"Everything:", "[rainbow Speed=0.5 Sat=0.2 Val=0.8][wave][glow Strength=1.5]The Everything Text[/glow][/wave][/rainbow]"},
+};
 
     private readonly List<RichText> textObjects = [];
 
@@ -104,8 +100,12 @@ public class ExampleTextEffects : Scene
 
     public override void Draw()
     {
-        viewport.Begin();
         Raylib.ClearBackground(Color.Black);
+
+        Raylib.BeginMode2D(new Camera2D
+        {
+            Zoom = 2
+        });
 
         foreach (RichText textObject in textObjects)
         {
@@ -116,8 +116,7 @@ public class ExampleTextEffects : Scene
             textObject.Lifetime %= TransitionDuration;
         }
 
-        viewport.End();
-        viewport.Draw();
+        Raylib.EndMode2D();
     }
 
     protected override void Update()
