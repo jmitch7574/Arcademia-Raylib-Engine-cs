@@ -48,7 +48,9 @@ public class ExampleTextEffects : Scene
     {"Sparkle (Outline):", """[outline color=#d50000][sparkle Freq=10 Colors="#d50000, #a04800, #570000"]Villains[/sparkle][/outline] and [outline color=#00e1ff][sparkle Freq=5 Colors="#000f84, #00aeff, #00e1ff"]Heroes[/sparkle][/outline]"""},
     {"Sparkle (Outline & Fade):", $"""[fade InTime=0 OutTime={TransitionDuration}][outline color=#d50000][sparkle Freq=10 Colors="#d50000, #a04800, #570000"]Villains[/sparkle][/outline] and [outline color=#00e1ff][sparkle Freq=5 Colors="#000f84, #00aeff, #00e1ff"]Heroes[/sparkle][/outline][/fade]"""},
     {"Wave:", "[wave]im waving wave back[/wave]"},
+    {"Wave (Sync):", "[wave Frequency=0 Speed=1 Amplitude=3]im waving in sync[/wave]"},
     {"Everything:", "[rainbow Speed=0.5 Sat=0.2 Val=0.8][wave][glow Strength=1.5]The Everything Text[/glow][/wave][/rainbow]"},
+    {"Wave Transition:", "[wavetrans Start=360]I come in from the bottom[/wavetrans]"},
 };
 
     private readonly List<RichText> textObjects = [];
