@@ -94,6 +94,8 @@ public sealed class Tween
         Duration = duration;
         LoopType = loopType;
         MaxLoops = maxLoops;
+
+        tweenClips = [];
     }
 
     public void AddClip<T>(
