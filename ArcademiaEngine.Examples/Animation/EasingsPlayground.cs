@@ -4,7 +4,7 @@ using ArcademiaEngine.Core;
 
 using Raylib_cs;
 
-namespace ArcademiaEngine.Examples.Easing;
+namespace ArcademiaEngine.Examples.Animation;
 
 /// <summary>
 /// Class to demonstrate all the easings functions available in <see cref="Easings"/>.

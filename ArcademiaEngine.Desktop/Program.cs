@@ -58,7 +58,7 @@ public class Program
 		SceneManager.LoadAssemblyIntoSceneMap(typeof(Acre).Assembly);
 
 		// Load Example Scenes into scene manager
-		SceneManager.LoadAssemblyIntoSceneMap(typeof(ArcademiaEngine.Examples.Easing.EasingsPlayground).Assembly);
+		SceneManager.LoadAssemblyIntoSceneMap(typeof(ArcademiaEngine.Examples.Animation.EasingsPlayground).Assembly);
 #endif
 
 		// Run the game.
