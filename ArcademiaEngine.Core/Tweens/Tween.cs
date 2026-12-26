@@ -108,6 +108,15 @@ public sealed class Tween
         Action<T>? setter = null
     ) => tweenClips.Add(new TweenClip<T>(start, end, fromTime, toTime, lerp, easing, setter));
 
+
+    public void AddClip<T>(
+        T start,
+        T end,
+        LerpFunc<T> lerp,
+        Func<float, float> easing,
+        Action<T>? setter = null
+    ) => tweenClips.Add(new TweenClip<T>(start, end, 0, Duration, lerp, easing, setter));
+
     public void Update(float delta)
     {
         if (IsDone) return;
