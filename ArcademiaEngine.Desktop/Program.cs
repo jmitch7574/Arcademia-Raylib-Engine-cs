@@ -34,17 +34,17 @@ public class Program
 
 #if DEBUG
 		// == FORCE 1080p
-		Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint | ConfigFlags.BorderlessWindowMode);
+		Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint);
 		Raylib.InitWindow(1920, 1080, GameConstants.GameName);
-		Engine.WindowedResolution = new Vector2(1920, 1080);
-		Engine.Fullscreen = false;
+		Engine.SetResolution(new(1920, 1080));
+		Engine.SetFullscreen(false);
 #else
 		// == DEFAULT SETTINGS
 		Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint | ConfigFlags.BorderlessWindowMode | ConfigFlags.FullscreenMode);
 		Raylib.InitWindow(1, 1, GameConstants.GameName);
 
-		Engine.WindowedResolution = new Vector2(Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
-		Engine.Fullscreen = true;
+		Engine.SetResolution(new Vector2(Raylib.GetScreenWidth(), Raylib.GetScreenHeight()));
+		Engine.SetFullscreen(true);
 #endif
 
 		Raylib.InitAudioDevice();

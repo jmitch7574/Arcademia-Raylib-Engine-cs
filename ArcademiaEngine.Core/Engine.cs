@@ -30,30 +30,19 @@ public static class Engine
 
     public static bool IsInspectorEnabled() => config.EnableInspector;
 
-    public static bool Fullscreen
-    {
-        get;
-        set
-        {
-            field = value;
-            RefreshScreen();
-        }
-    }
+    public static bool Fullscreen { get; private set; }
 
-    public static Vector2 WindowedResolution
-    {
-        get;
-        set
-        {
-            field = value;
-            RefreshScreen();
-        }
-    }
+    public static Vector2 WindowedResolution { get; private set; }
+
+    public static float Aspect => (float)Raylib.GetScreenWidth() / (float)Raylib.GetScreenHeight();
 
     public static ResolutionOption[] resolutions =
     [
-        new(1920, 1080,  "1920 x 1080 (Standard Arcademia)"),
-        new(1600, 1200,  "1600 x 1200 (NWU)")
+        new(1920, 1080,  "1920 x 1080 (UoL)"),
+        new(1600, 1200,  "1600 x 1200 (NWU)"),
+        new(1280, 720,  "1280 x 720 (Web Build)"),
+        new(2560, 1440,  "2560 x 1440 (QHD)"),
+        new(3840, 2160,  "3840 x 2160 (4K)"),
     ];
 
     public static void InitialiseEngine(EngineConfig engineConfig)
@@ -86,6 +75,13 @@ public static class Engine
     {
         Profiler.Start("Engine Subsystems");
 
+        if (Raylib.IsWindowResized())
+        {
+            int monitor = Raylib.GetCurrentMonitor();
+            Fullscreen = Raylib.IsWindowFullscreen() || Raylib.IsWindowMaximized() || (Raylib.GetScreenWidth() == Raylib.GetMonitorWidth(monitor) && Raylib.GetScreenHeight() == Raylib.GetMonitorHeight(monitor));
+            RefreshScreen();
+        }
+
         // Check if main viewport needs resizing.
         Viewport.UpdateMainViewport();
 
@@ -102,25 +98,27 @@ public static class Engine
 
     }
 
-    public static void RefreshScreen()
+    public static void SetFullscreen(bool isFullscreen)
     {
-        Raylib.ClearWindowState(ConfigFlags.FullscreenMode);
+        Fullscreen = isFullscreen;
+
         Raylib.ClearWindowState(ConfigFlags.BorderlessWindowMode);
 
-        if (Fullscreen)
-        {
-            Raylib.SetWindowState(ConfigFlags.FullscreenMode);
-            Raylib.SetWindowState(ConfigFlags.BorderlessWindowMode);
-        }
-        else
-        {
-            Vector2 targetResolution = WindowedResolution;
-#if DEBUG
-            targetResolution.X += Inspector.InspectorWidth;
-            targetResolution.Y += Inspector.ConsoleHeight;
-#endif
-            Raylib.SetWindowSize((int)targetResolution.X, (int)targetResolution.Y);
-        }
+        if (isFullscreen) Raylib.SetWindowState(ConfigFlags.BorderlessWindowMode);
+
+        RefreshScreen();
+    }
+
+    public static void SetResolution(Vector2 resolution)
+    {
+        WindowedResolution = resolution;
+        RefreshScreen();
+    }
+
+    public static void RefreshScreen()
+    {
+        Vector2 targetResolution = WindowedResolution;
+        if (!Fullscreen) Raylib.SetWindowSize((int)targetResolution.X, (int)targetResolution.Y);
 
         if (Raylib.IsWindowReady()) Viewport.UpdateMainViewport();
     }

@@ -118,7 +118,14 @@ public static class Acre
         Viewport.MainViewport.End();
 
         if (Inspector.Active)
-            Viewport.MainViewport.Draw(new Rectangle(0, 0, Viewport.MainViewport.Width, Viewport.MainViewport.Height));
+        {
+            float newViewportWidth = Viewport.MainViewport.Width - Inspector.InspectorWidth;
+            float newViewportHeight = newViewportWidth / Engine.Aspect;
+
+            Viewport.MainViewport.Draw(new Rectangle(0, 0, newViewportWidth, newViewportHeight));
+            Raylib.SetMouseScale(1, 1);
+            Inspector.Draw((int)(Viewport.MainViewport.Height - newViewportHeight));
+        }
         else
             Viewport.MainViewport.Draw();
 
@@ -127,8 +134,6 @@ public static class Acre
 
         if (Inspector.Active)
         {
-            Raylib.SetMouseScale(1, 1);
-            Inspector.Draw();
         }
 
         Profiler.End("Draw Tick");

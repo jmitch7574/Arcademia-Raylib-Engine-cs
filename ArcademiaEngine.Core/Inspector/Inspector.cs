@@ -64,12 +64,7 @@ public static class Inspector
     /// <summary>
     /// Inspector width.
     /// </summary>
-    public const int InspectorWidth = 400;
-
-    /// <summary>
-    /// Console height.
-    /// </summary>
-    public const int ConsoleHeight = 200;
+    public static int InspectorWidth => 400;
 
     /// <summary>
     /// Currently active InspectorTabs.
@@ -91,6 +86,7 @@ public static class Inspector
         Initialised = true;
         Active = true;
         rlImGui.Setup(true);
+        ImGuiThemes.ApplyTheme();
         Inspector.Log("INSPECTOR: initialised");
 
         RegisterInspector(new EngineDetails());
@@ -161,6 +157,8 @@ public static class Inspector
     public static void Update()
     {
         if (!Initialised) return;
+
+        if (Raylib.IsKeyPressed(KeyboardKey.Grave)) Active = !Active;
     }
 
     /// <summary>
@@ -168,29 +166,13 @@ public static class Inspector
     /// </summary>
     /// <param name="screenWidth">Width of the game's window.</param>
     /// <param name="screenHeight">Height of the game's window.</param>
-    public static void Draw()
+    public static void Draw(int adjustedHeight)
     {
         if (!Initialised) return;
         if (SceneManager.SwappingScene) return;
 
         int screenWidth = Raylib.GetScreenWidth();
         int screenHeight = Raylib.GetScreenHeight();
-
-        if (Engine.Fullscreen)
-        {
-            rlImGui.Begin();
-            ImGui.SetNextWindowPos(new Vector2(50, 50));
-            ImGui.SetNextWindowSize(new Vector2(140, 55));
-            ImGui.Begin("Fullscreen", ImGuiWindowFlags.NoCollapse);
-            if (ImGui.Button("Exit Fullscreen"))
-            {
-                Engine.Fullscreen = false;
-            }
-            ImGui.End();
-            rlImGui.End();
-
-            return;
-        }
 
         rlImGui.Begin();
 
@@ -209,8 +191,8 @@ public static class Inspector
 
         // Console Tab
 
-        ImGui.SetNextWindowPos(new Vector2(0, screenHeight - ConsoleHeight));
-        ImGui.SetNextWindowSize(new Vector2(screenWidth - InspectorWidth, ConsoleHeight));
+        ImGui.SetNextWindowPos(new Vector2(0, screenHeight - adjustedHeight));
+        ImGui.SetNextWindowSize(new Vector2(screenWidth - InspectorWidth, adjustedHeight));
         ImGui.Begin("Console", ImGuiWindowFlags.NoCollapse);
 
         ImGui.BeginChild("Scrolling Region", new Vector2((float)0, (float)0), ImGuiChildFlags.Borders,

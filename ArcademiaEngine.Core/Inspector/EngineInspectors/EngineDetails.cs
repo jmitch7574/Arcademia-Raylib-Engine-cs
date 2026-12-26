@@ -41,22 +41,29 @@ public sealed class EngineDetails() : InspectorTab("Engine")
         ImGui.Text($"Arcademia Mode: {Engine.IsArcademia()}");
         ImGui.Text($"Web Mode: {Engine.IsWeb()}"); // NOTE: Technically redundant since ImGui is always disabled on web for now.
 
-        // Performance
-        ImGui.SeparatorText("Performance");
-        ImGui.Text($"FPS: {float.Floor(1 / Time.DeltaTime)}");
-        ImGui.Text($"Screen Resolution: {Raylib.GetScreenWidth()}x{Raylib.GetScreenHeight()}");
-        ImGui.Text($"Engine Resolution: {Engine.WindowedResolution.X}x{Engine.WindowedResolution.Y}");
+        // Screen Size, Resolution, Fullscreening, and Viewport Size
+        ImGui.SeparatorText("Resolution");
+
+        ImGui.Text($"Current Screen Size: {Raylib.GetScreenWidth()}x{Raylib.GetScreenHeight()}");
+        ImGui.Text($"Screen Aspect Ratio: {Engine.Aspect}");
+        ImGui.Text($"Viewport Resolution: {Viewport.MainViewport.Width}x{Viewport.MainViewport.Height}");
+        if (ImGui.Button(Engine.Fullscreen ? "Exit Fullscreen" : "Enter Fullscreen"))
+        {
+            Engine.SetFullscreen(!Engine.Fullscreen);
+        }
+        ImGui.Separator();
+        ImGui.TextColored(Raylib.ColorNormalize(Engine.Fullscreen ? Color.Red : Color.White), $"Windowed Resolution: {Engine.WindowedResolution.X}x{Engine.WindowedResolution.Y}");
 
         if (ImGui.Combo("Resolution Options", ref currentResolutionOption, resolutionLabels, resolutionLabels.Length))
         {
             Vector2 newRes = new(Engine.resolutions[currentResolutionOption].Width, Engine.resolutions[currentResolutionOption].Height);
-            Engine.WindowedResolution = newRes;
+            Engine.SetResolution(newRes);
         }
 
-        if (ImGui.Button(Engine.Fullscreen ? "Exit Fullscreen" : "Enter Fullscreen"))
-        {
-            Engine.Fullscreen = true;
-        }
+        // Performance
+        ImGui.SeparatorText("Performance");
+
+        ImGui.Text($"FPS: {float.Floor(1 / Time.DeltaTime)}");
 
         // Dynamic FPS limiter slider.
         string format = targetFps >= UncappedFps ? "Uncapped" : "%d FPS";
@@ -74,12 +81,14 @@ public sealed class EngineDetails() : InspectorTab("Engine")
 
         ImGui.InputFloat("Time Scale: ", ref Time.TimeScale, 0.05f);
 
-        ImGui.SeparatorText("Memory Usage");
+        ImGui.Separator();
 
         ImGui.Text($"Total Memory Assigned to Dotnet Process: {GameProcess.PrivateMemorySize64 / bytesToMB} MB");
         ImGui.Text($"Total Memory Used: {GC.GetTotalMemory(false) / bytesToMB} MB");
 
-        ImGui.SeparatorText("Profiler");
+        ImGui.Separator();
+
+        ImGui.Text("Profiler:");
 
         Color textColor(double time) => time switch
         {
