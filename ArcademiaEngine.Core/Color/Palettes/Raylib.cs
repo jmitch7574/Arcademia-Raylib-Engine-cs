@@ -1,15 +1,8 @@
 public static partial class Palette
 {
-    public static class Arcademia
-    {
-        public static readonly Color Pink = new("#fb048b");
-        public static readonly Color Orange = new("#ff9f00");
-        public static readonly Color Green = new("#d1ff00");
-        public static readonly Color Purple = new("#c304ff");
-        public static readonly Color Navy = new("#030e2c");
-        public static readonly Color Gray = new("#dddbdc");
-    }
-
+    /// <summary>
+    /// Colours from Raylib's Palette.
+    /// </summary>
     public static class Raylib
     {
         public static readonly Color LightGray = new(200, 200, 200, 255);
@@ -33,14 +26,10 @@ public static partial class Palette
         public static readonly Color Beige = new(211, 176, 131, 255);
         public static readonly Color Brown = new(127, 106, 79, 255);
         public static readonly Color DarkBrown = new(76, 63, 47, 255);
+        public static readonly Color White = new(255, 255, 255, 255);
+        public static readonly Color Black = new(0, 0, 0, 255);
+        public static readonly Color Blank = new(0, 0, 0, 0);
         public static readonly Color Magenta = new(255, 0, 255, 255);
         public static readonly Color RayWhite = new(245, 245, 245, 255);
     }
-
-    public static readonly Color White = new(255, 255, 255, 255);
-    public static readonly Color Black = new(0, 0, 0, 255);
-    public static readonly Color Blank = new(0, 0, 0, 0);
-    public static readonly Color Gray = Raylib.Gray;
-
-    public static readonly Color CornflowerBlue = new("#6395ED");
 }

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Raylib_cs;
 
 namespace ArcademiaEngine.Core;
@@ -5,7 +7,13 @@ namespace ArcademiaEngine.Core;
 using RlColor = Raylib_cs.Color;
 
 /// <summary>
+/// A re-implementation of Raylb's base Color Struct with the following changes.
+/// <list type="number">
+///     <item>The colour presets have been removed and are now accessible from <see cref="Palette.Raylib"/></item>
+///     <item>Support's creation with hex codes and conversion to hex codes.</item>
+/// </list>
 /// 
+/// With the GlobalUsings.cs file in the solution root and Directory.Build.Props. All projects except RayguiSharp should automatically use this as a drop in replacement.
 /// </summary>
 public record struct Color
 {
@@ -89,39 +97,64 @@ public record struct Color
         A = byte.MaxValue;
     }
 
+    /// <summary>
+    /// Construct a colour from a hex code in any of the following formats.
+    /// <list>
+    ///     <item>#RGB</item>
+    ///     <item>#RGBA</item>
+    ///     <item>#RRGGBB</item>
+    ///     <item>#RRGGBBAA</item>
+    /// </list>
+    /// </summary>
+    /// <param name="hex"></param>
     public Color(string hex)
     {
-        string clean = hex.TrimStart('#');
-        uint rgba = Convert.ToUInt32(clean, 16);
+        ArgumentNullException.ThrowIfNull(hex);
+
+        string clean = hex.StartsWith('#') ? hex[1..] : hex;
+        if (clean.Length is not (3 or 4 or 6 or 8))
+            throw new FormatException($"Hex color must be 3, 4, 6, or 8 digits: '{hex}'.");
+
+        uint rgba = uint.Parse(clean, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 
         switch (clean.Length)
         {
-            case 3: // RGB
+            case 3: // RGB.
                 R = (byte)(((rgba >> 8) & 0xF) * 17);
                 G = (byte)(((rgba >> 4) & 0xF) * 17);
                 B = (byte)((rgba & 0xF) * 17);
                 A = 255;
                 break;
 
-            case 6: // RRGGBB
+            case 4: // RGBA.
+                R = (byte)(((rgba >> 12) & 0xF) * 17);
+                G = (byte)(((rgba >> 8) & 0xF) * 17);
+                B = (byte)(((rgba >> 4) & 0xF) * 17);
+                A = (byte)((rgba & 0xF) * 17);
+                break;
+
+            case 6: // RRGGBB.
                 R = (byte)((rgba >> 16) & 0xFF);
                 G = (byte)((rgba >> 8) & 0xFF);
                 B = (byte)(rgba & 0xFF);
                 A = 255;
                 break;
 
-            case 8: // RRGGBBAA
+            case 8: // RRGGBBAA.
                 R = (byte)((rgba >> 24) & 0xFF);
                 G = (byte)((rgba >> 16) & 0xFF);
                 B = (byte)((rgba >> 8) & 0xFF);
                 A = (byte)(rgba & 0xFF);
                 break;
-
-            default:
-                throw new FormatException($"Hex color must be 3, 6, or 8 digits: '{hex}'.");
         }
     }
 
+    /// <summary>
+    /// Convert a Color into a hex code in the base format of #RRGGBB.
+    /// </summary>
+    /// <param name="includeAlpha">Include the alpha channel to make the format #RRGGBBAA.</param>
+    /// <param name="includeHash">Include the hash at the start of the string. True by default.</param>
+    /// <returns></returns>
     public string ToHex(bool includeAlpha = false, bool includeHash = true)
     {
         string prefix = includeHash ? "#" : string.Empty;
