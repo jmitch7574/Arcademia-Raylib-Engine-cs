@@ -1,5 +1,8 @@
 <Project>
-
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'RayguiSharp'">
+    <Compile Include="$(MSBuildThisFileDirectory)GlobalUsings.cs" Link="GlobalUsings.cs" />
+  </ItemGroup>
+  
   <PropertyGroup>
     <Configurations>Release;Debug;Arcademia;ArcademiaDebug</Configurations>
   </PropertyGroup>

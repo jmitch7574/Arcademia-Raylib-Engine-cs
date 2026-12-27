@@ -33,7 +33,7 @@ public static class InputGraphics
     private static TextSettings textSettings = new()
     {
         FontSize = 0,
-        Color = Color.White,
+        Color = Palette.White,
         HorizontalAlignment = Alignment.Middle,
         VerticalAlignment = Alignment.Middle
     };
@@ -48,8 +48,8 @@ public static class InputGraphics
         public int? ControllerId;
         public Color OutlineColor;              // Outlines
         public Color FillColor;                 // Fills
-        public Color IconColor = Color.White;   // Appendages like arrows
-        public Color TextColor = Color.White;   // Text
+        public Color IconColor = Palette.White; // Appendages like arrows
+        public Color TextColor = Palette.White; // Text
         public Color SpecialColor;              // Active Presses for Face buttons and Dpad
 
         public GlobalOptions()
@@ -252,7 +252,7 @@ public static class InputGraphics
 
 
         Raylib.BeginShaderMode(keyShader);
-        Raylib.DrawTextureNPatch(keyTex, keyInfo, new Rectangle(topLeftX, topLeftY - additionalHeight / 2.0f, _width, boxHeight), new Vector2(0, 0), 0, Color.White);
+        Raylib.DrawTextureNPatch(keyTex, keyInfo, new Rectangle(topLeftX, topLeftY - additionalHeight / 2.0f, _width, boxHeight), new Vector2(0, 0), 0, Palette.White);
         Raylib.EndShaderMode();
 
         width = (int)_width;
@@ -267,7 +267,7 @@ public static class InputGraphics
                 KeyboardKey.Right => new Vector2(1, 0),
             };
 
-            Arrows.DrawArrow(center + -(direction * size.X / 2f) + new Vector2(0, -boxHeight / 10), direction, size.X, 1, 2, 35, Color.White);
+            Arrows.DrawArrow(center + -(direction * size.X / 2f) + new Vector2(0, -boxHeight / 10), direction, size.X, 1, 2, 35, Palette.White);
         }
         else
         {

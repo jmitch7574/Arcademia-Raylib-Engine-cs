@@ -104,7 +104,7 @@ public class SplitscreenMultiplayerExample : Scene
         greeting = new("""<wave><outline color="#000000">Hello there</outline></wave>""", new Vector2(50, 50), new TextSettings
         {
             FontSize = 10,
-            Color = Color.White,
+            Color = Palette.White,
             HorizontalAlignment = Alignment.Middle,
             VerticalAlignment = Alignment.Middle
         });
@@ -179,7 +179,7 @@ public class SplitscreenMultiplayerExample : Scene
             ImmediateText.Draw("No Players Connected", new Vector2(viewport.Width / 2, viewport.Height / 2), new TextSettings
             {
                 FontSize = 40,
-                Color = Color.White,
+                Color = Palette.White,
                 HorizontalAlignment = Alignment.Middle,
                 VerticalAlignment = Alignment.Middle
             });
@@ -198,19 +198,19 @@ public class SplitscreenMultiplayerExample : Scene
 
             // Begin drawing in active player's render texture.
             players[i].Viewport.Begin();
-            Raylib.ClearBackground(Color.White);
+            Raylib.ClearBackground(Palette.White);
             GameCamera.Begin(players[i].Camera);
 
             // Draw Grid.
             for (int x = 0; x <= LevelWidth; x++)
             {
                 Raylib.DrawLineEx(new Vector2(x * TileSize, 0),
-                           new Vector2(x * TileSize, LevelHeight * TileSize), 2, Color.Gray);
+                           new Vector2(x * TileSize, LevelHeight * TileSize), 2, Palette.Gray);
             }
             for (int y = 0; y <= LevelHeight; y++)
             {
                 Raylib.DrawLineEx(new Vector2(0, y * TileSize),
-                           new Vector2(LevelWidth * TileSize, y * TileSize), 2, Color.Gray);
+                           new Vector2(LevelWidth * TileSize, y * TileSize), 2, Palette.Gray);
             }
 
             greeting.Draw();
@@ -240,7 +240,7 @@ public class SplitscreenMultiplayerExample : Scene
 
         // Draw divides to scene's viewport.
         viewport.Begin();
-        Raylib.ClearBackground(Color.Black);
+        Raylib.ClearBackground(Palette.Black);
         for (int i = 0; i < InputManager.EngineMaxPlayers; i++)
         {
             if (!InputManager.Players[i].IsActive)

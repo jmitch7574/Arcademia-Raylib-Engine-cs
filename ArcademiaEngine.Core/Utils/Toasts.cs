@@ -32,7 +32,7 @@ public class Toast
     public TextSettings TitleTextSettings = new TextSettings
     {
         FontSize = 30,
-        Color = Color.White,
+        Color = Palette.White,
         HorizontalAlignment = Alignment.Start,
         VerticalAlignment = Alignment.Start
     };
@@ -40,7 +40,7 @@ public class Toast
     public TextSettings SubtitleTextSettings = new TextSettings
     {
         FontSize = 20,
-        Color = Color.White,
+        Color = Palette.White,
         HorizontalAlignment = Alignment.Start,
         VerticalAlignment = Alignment.Start
     };
@@ -108,11 +108,11 @@ public class Toast
 
     public void Draw()
     {
-        Raylib.DrawRectangleRec(new(position.X, position.Y, ToastWidth, ToastHeight), Color.RayWhite);
-        Raylib.DrawRectangleLinesEx(new(position.X, position.Y, ToastWidth, ToastHeight), 2, Color.Black);
-        ImmediateText.Draw(TitleText, new Vector2(position.X + 90, position.Y + 16), TitleTextSettings, Color.Black);
-        ImmediateText.Draw(SubText, new Vector2(position.X + 90, position.Y + 54), SubtitleTextSettings, Color.Black);
-        Raylib.DrawTexturePro(ToastIcon, new Rectangle(0, 0, ToastIcon.Width, ToastIcon.Height), new Rectangle(position.X + 16, position.Y + 16, 64, 64), Vector2.Zero, 0, Color.White);
+        Raylib.DrawRectangleRec(new(position.X, position.Y, ToastWidth, ToastHeight), Palette.Raylib.RayWhite);
+        Raylib.DrawRectangleLinesEx(new(position.X, position.Y, ToastWidth, ToastHeight), 2, Palette.Black);
+        ImmediateText.Draw(TitleText, new Vector2(position.X + 90, position.Y + 16), TitleTextSettings, Palette.Black);
+        ImmediateText.Draw(SubText, new Vector2(position.X + 90, position.Y + 54), SubtitleTextSettings, Palette.Black);
+        Raylib.DrawTexturePro(ToastIcon, new Rectangle(0, 0, ToastIcon.Width, ToastIcon.Height), new Rectangle(position.X + 16, position.Y + 16, 64, 64), Vector2.Zero, 0, Palette.White);
     }
 }
 

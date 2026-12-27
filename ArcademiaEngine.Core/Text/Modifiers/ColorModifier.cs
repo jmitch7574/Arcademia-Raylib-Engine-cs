@@ -14,7 +14,7 @@ public class ColorModifier : TextEffect
     /// <summary>
     /// Parsed color value.
     /// </summary>
-    private Color color = Color.White;
+    private Color color = Palette.White;
 
     /// <summary>
     /// String hex code of the color.
@@ -41,7 +41,7 @@ public class ColorModifier : TextEffect
     /// <param name="input">String hex code.</param>
     public static Color ParseColor(string input)
     {
-        if (string.IsNullOrWhiteSpace(input)) return Color.White;
+        if (string.IsNullOrWhiteSpace(input)) return Palette.White;
 
         input = input.Trim();
         input = input.TrimStart('#');

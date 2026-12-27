@@ -17,7 +17,7 @@ public struct CharFX
     /// <summary>
     /// The colour of the character.
     /// </summary>
-    public Color Color = Color.White;
+    public Color Color = Palette.White;
 
     /// <summary>
     /// The transparency value of the character.

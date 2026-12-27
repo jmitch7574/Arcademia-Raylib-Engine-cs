@@ -320,7 +320,7 @@ public class ExamplePlayerConnect : Scene
                 Vector2 position =
                     new(centerX - (32 * scale), centerY + 16 - (16 * scale));
 
-                Raylib.DrawTextureEx(targetTexture, position, 0, scale, Raylib.ColorAlpha(Color.White, 0.4f));
+                Raylib.DrawTextureEx(targetTexture, position, 0, scale, Raylib.ColorAlpha(Palette.White, 0.4f));
 
                 // Draw the player number.
                 ImmediateText.Draw($"P{i + 1}", new Vector2(centerX, centerY), new TextSettings()

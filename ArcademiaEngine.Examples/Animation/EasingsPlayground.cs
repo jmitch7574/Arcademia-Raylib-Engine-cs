@@ -103,9 +103,9 @@ public class EasingsPlayground : Scene
 
         viewport.Begin();
 
-        Raylib.ClearBackground(Color.Black);
+        Raylib.ClearBackground(Palette.Black);
 
-        Raylib.DrawText("Easings", 5, 5, 10, Color.White);
+        Raylib.DrawText("Easings", 5, 5, 10, Palette.White);
 
         DrawEasing("Linear", easingsDict["Linear"], new Vector2(5, 20));
 
@@ -127,19 +127,19 @@ public class EasingsPlayground : Scene
 
     void DrawEasing(string easingName, Func<float, float> func, Vector2 position)
     {
-        Raylib.DrawText(easingName, (int)position.X, (int)position.Y, 10, Color.White);
+        Raylib.DrawText(easingName, (int)position.X, (int)position.Y, 10, Palette.White);
         Raylib.DrawLine(
             (int)position.X,
             (int)(position.Y + 25),
             (int)(position.X + 60),
             (int)(position.Y + 25),
-            Color.White
+            Palette.White
         );
         Raylib.DrawCircle(
             (int)(position.X + (60 * func(oscilTime))),
             (int)(position.Y + 25),
             5,
-            Color.Red
+            Palette.Raylib.Red
         );
     }
 }

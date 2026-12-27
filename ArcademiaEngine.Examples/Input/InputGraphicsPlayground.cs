@@ -62,7 +62,7 @@ public class InputGraphicsPlayground : Scene, ISceneInspector
     {
         viewport.Begin();
 
-        Raylib.ClearBackground(Color.Black);
+        Raylib.ClearBackground(Palette.Black);
 
         if (pageOption == 0) DrawKeyboardPage();
         if (pageOption == 1) DrawControllerButtons();
@@ -81,10 +81,10 @@ public class InputGraphicsPlayground : Scene, ISceneInspector
         {
             Height = 15,
             Reactive = true,
-            OutlineColor = Color.Blue,
-            FillColor = Color.DarkBlue,
-            IconColor = Color.White,
-            SpecialColor = Color.Orange
+            OutlineColor = Palette.Raylib.Blue,
+            FillColor = Palette.Raylib.DarkBlue,
+            IconColor = Palette.White,
+            SpecialColor = Palette.Raylib.Orange
         };
 
         keyboardOptions = new InputGraphics.KeyboardKeyOptions
@@ -141,7 +141,7 @@ public class InputGraphicsPlayground : Scene, ISceneInspector
     /// </summary>
     public void DrawKeyboardPage()
     {
-        Raylib.DrawText("Keyboard Graphics", 5, 5, 10, Color.White);
+        Raylib.DrawText("Keyboard Graphics", 5, 5, 10, Palette.White);
 
         KeyboardKey[] values = (KeyboardKey[])Enum.GetValues(typeof(KeyboardKey));
 
@@ -166,7 +166,7 @@ public class InputGraphicsPlayground : Scene, ISceneInspector
     /// </summary>
     public void DrawControllerButtons()
     {
-        Raylib.DrawText("Controller Graphics", 5, 5, 10, Color.White);
+        Raylib.DrawText("Controller Graphics", 5, 5, 10, Palette.White);
 
         int maxBitmask = Enum.GetValues(typeof(InputGraphics.AxisDirections))
                              .Cast<int>()
@@ -260,7 +260,7 @@ public class InputGraphicsPlayground : Scene, ISceneInspector
     /// </summary>
     public void DrawArcademiaButtons()
     {
-        Raylib.DrawText("Arcademia Graphics", 5, 5, 10, Color.White);
+        Raylib.DrawText("Arcademia Graphics", 5, 5, 10, Palette.White);
 
         int currentX = 25;
         int currentY = 40;

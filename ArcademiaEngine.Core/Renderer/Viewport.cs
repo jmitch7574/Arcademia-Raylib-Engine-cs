@@ -84,7 +84,7 @@ public class Viewport : IDisposable
         GameCamera.Pause();
         activeViewports.Push(this);
         Raylib.BeginTextureMode(RenderTexture);
-        if (clear) Raylib.ClearBackground(Color.Blank);
+        if (clear) Raylib.ClearBackground(Palette.Blank);
 
         Raylib.SetMouseScale(Raylib.GetScreenWidth() / Width, Raylib.GetScreenHeight() / Height);
     }
@@ -95,7 +95,7 @@ public class Viewport : IDisposable
     public void Clear()
     {
         Raylib.BeginTextureMode(RenderTexture);
-        Raylib.ClearBackground(Color.Blank);
+        Raylib.ClearBackground(Palette.Blank);
         Raylib.EndTextureMode();
         Restore();
     }
@@ -123,7 +123,7 @@ public class Viewport : IDisposable
     {
         Vector2 size = GetCurrentViewportSize();
         Rectangle dest = rec ?? new Rectangle(0, 0, size.X, size.Y);
-        Color tint = col ?? Color.White;
+        Color tint = col ?? Palette.White;
 
         // Calculate the center of the destination rectangle to use as the rotation origin
         Vector2 origin = new Vector2(dest.Width / 2f, dest.Height / 2f);

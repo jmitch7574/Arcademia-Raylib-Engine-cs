@@ -154,4 +154,37 @@ public static class GameCamera
 
         Raylib.BeginScissorMode(x, y, width, height);
     }
+
+    public static Camera2D CreateForRect(Rectangle worldBounds, float viewportWidth, float viewportHeight, bool forceIntZoom = false, bool cover = false, float rotation = 0f)
+    {
+        if (worldBounds.Width <= 0f || worldBounds.Height <= 0f ||
+            viewportWidth <= 0f || viewportHeight <= 0f)
+        {
+            return new Camera2D
+            {
+                Target = Vector2.Zero,
+                Offset = new Vector2(viewportWidth * 0.5f, viewportHeight * 0.5f),
+                Rotation = rotation,
+                Zoom = 1f
+            };
+        }
+
+        float scaleX = viewportWidth / worldBounds.Width;
+        float scaleY = viewportHeight / worldBounds.Height;
+        float zoom = cover ? MathF.Max(scaleX, scaleY) : MathF.Min(scaleX, scaleY);
+
+        return new Camera2D
+        {
+            Target = new Vector2(
+                worldBounds.X + worldBounds.Width * 0.5f,
+                worldBounds.Y + worldBounds.Height * 0.5f),
+            Offset = new Vector2(viewportWidth * 0.5f, viewportHeight * 0.5f),
+            Rotation = rotation,
+            Zoom = forceIntZoom ? (int)zoom : zoom
+
+
+        };
+    }
+
+    public static Camera2D CreateForRect(Rectangle worldBounds, bool forceIntZoom = false, bool cover = false, float rotation = 0f) => CreateForRect(worldBounds, Viewport.MainViewport.Width, Viewport.MainViewport.Height, forceIntZoom, cover, rotation);
 }

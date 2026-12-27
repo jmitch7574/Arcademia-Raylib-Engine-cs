@@ -51,10 +51,10 @@ public class ControllerTest : Scene
         {
             Height = 25,
             Reactive = true,
-            OutlineColor = Color.Blue,
-            FillColor = Color.DarkBlue,
-            IconColor = Color.White,
-            SpecialColor = Color.White
+            OutlineColor = Palette.Raylib.Blue,
+            FillColor = Palette.Raylib.DarkBlue,
+            IconColor = Palette.White,
+            SpecialColor = Palette.White
         };
 
         gamepadFaceOptions = new InputGraphics.GamepadFaceOptions
@@ -101,12 +101,12 @@ public class ControllerTest : Scene
         bool validController = Raylib.IsGamepadAvailable(controllerId);
 
         viewport.Begin();
-        Raylib.ClearBackground(Color.Black);
+        Raylib.ClearBackground(Palette.Black);
 
         TextSettings textSettings = new()
         {
             FontSize = 10,
-            Color = Color.White,
+            Color = Palette.White,
             HorizontalAlignment = Alignment.Middle,
             VerticalAlignment = Alignment.Middle
         };
@@ -117,7 +117,7 @@ public class ControllerTest : Scene
         {
             // Draw a warning message if no controller is in slot.
             ImmediateText.Draw("No Controller", new Vector2(cX, 25), textSettings);
-            Raylib.DrawTexture(controllerTex, 0, 0, Raylib.ColorBrightness(Color.DarkBlue, -0.5f));
+            Raylib.DrawTexture(controllerTex, 0, 0, Raylib.ColorBrightness(Palette.Raylib.DarkBlue, -0.5f));
             viewport.End();
             viewport.Draw();
             return;
@@ -125,7 +125,7 @@ public class ControllerTest : Scene
 
         ImmediateText.Draw(Raylib.GetGamepadName_(controllerId), new Vector2(cX, 25), textSettings);
 
-        Raylib.DrawTexture(controllerTex, 0, 0, Raylib.ColorBrightness(Color.DarkBlue, -0.25f));
+        Raylib.DrawTexture(controllerTex, 0, 0, Raylib.ColorBrightness(Palette.Raylib.DarkBlue, -0.25f));
 
         // Draw Sticks.
         gamepadStickOptions.StickLabel = 'L';

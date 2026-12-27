@@ -170,7 +170,7 @@ public class SingleScreenMultiplayerExample : Scene
     public override void Draw()
     {
         viewport.Begin();
-        Raylib.ClearBackground(Color.White);
+        Raylib.ClearBackground(Palette.White);
         Raylib.BeginMode2D(camera);
 
 
@@ -178,12 +178,12 @@ public class SingleScreenMultiplayerExample : Scene
         for (int x = 0; x <= LevelWidth; x++)
         {
             Raylib.DrawLineEx(new Vector2(x * TileSize, 0),
-                       new Vector2(x * TileSize, LevelHeight * TileSize), 2, Color.Gray);
+                       new Vector2(x * TileSize, LevelHeight * TileSize), 2, Palette.Gray);
         }
         for (int y = 0; y <= LevelHeight; y++)
         {
             Raylib.DrawLineEx(new Vector2(0, y * TileSize),
-                       new Vector2(LevelWidth * TileSize, y * TileSize), 2, Color.Gray);
+                       new Vector2(LevelWidth * TileSize, y * TileSize), 2, Palette.Gray);
         }
 
         // Draw all players.

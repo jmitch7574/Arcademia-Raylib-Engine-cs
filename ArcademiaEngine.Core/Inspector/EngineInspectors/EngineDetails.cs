@@ -52,7 +52,7 @@ public sealed class EngineDetails() : InspectorTab("Engine")
             Engine.SetFullscreen(!Engine.Fullscreen);
         }
         ImGui.Separator();
-        ImGui.TextColored(Raylib.ColorNormalize(Engine.Fullscreen ? Color.Red : Color.White), $"Windowed Resolution: {Engine.WindowedResolution.X}x{Engine.WindowedResolution.Y}");
+        ImGui.TextColored(Raylib.ColorNormalize(Engine.Fullscreen ? Palette.Raylib.Red : Palette.White), $"Windowed Resolution: {Engine.WindowedResolution.X}x{Engine.WindowedResolution.Y}");
 
         if (ImGui.Combo("Resolution Options", ref currentResolutionOption, resolutionLabels, resolutionLabels.Length))
         {
@@ -92,9 +92,9 @@ public sealed class EngineDetails() : InspectorTab("Engine")
 
         Color textColor(double time) => time switch
         {
-            <= 0.1 => Color.Green,
-            < 1 => Color.Yellow,
-            _ => Color.Red
+            <= 0.1 => Palette.Raylib.Green,
+            < 1 => Palette.Raylib.Yellow,
+            _ => Palette.Raylib.Red
         };
 
         foreach (var pair in Profiler.Timings)

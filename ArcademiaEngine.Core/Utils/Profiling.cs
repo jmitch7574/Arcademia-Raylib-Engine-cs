@@ -52,13 +52,13 @@ public static class Profiler
     public static void DrawOverlay(int x, int y, int fontSize = 10)
     {
         Raylib.DrawRectangle(x - 5, y - 5, 250, (timings.Count + 1) * (fontSize + 4) + 10, new Color(0, 0, 0, 150));
-        Raylib.DrawText("--- PERFORMANCE ---", x, y, fontSize, Color.Yellow);
+        Raylib.DrawText("--- PERFORMANCE ---", x, y, fontSize, Palette.Raylib.Yellow);
         y += fontSize + 8;
 
         foreach (var pair in timings)
         {
             string text = $"{pair.Key}: {pair.Value:F2} ms";
-            Raylib.DrawText(text, x, y, fontSize, Color.Green);
+            Raylib.DrawText(text, x, y, fontSize, Palette.Raylib.Green);
             y += fontSize + 4;
         }
     }

@@ -104,7 +104,7 @@ public static class Acre
         Raylib.BeginDrawing();
 
         Viewport.MainViewport.Begin();
-        Raylib.ClearBackground(Color.RayWhite);
+        Raylib.ClearBackground(Palette.Raylib.RayWhite);
 
         SceneManager.Draw();
 
@@ -112,7 +112,7 @@ public static class Acre
 
         if (!Raylib.IsAudioDeviceReady())
         {
-            Raylib.DrawText("AUDIO DEVICE NOT INITIALISED", 5, 5, 10, Color.Red);
+            Raylib.DrawText("AUDIO DEVICE NOT INITIALISED", 5, 5, 10, Palette.Raylib.Red);
         }
 
         Viewport.MainViewport.End();

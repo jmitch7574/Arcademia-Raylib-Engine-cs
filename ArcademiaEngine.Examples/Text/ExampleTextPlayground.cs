@@ -44,7 +44,7 @@ public class ExampleTextPlayground : Scene, ISceneInspector
         {
             FontSize = 20,
             Font = jersey,
-            Color = Color.White,
+            Color = Palette.White,
             HorizontalAlignment = Alignment.Start,
             VerticalAlignment = Alignment.Middle
         };
@@ -59,12 +59,12 @@ public class ExampleTextPlayground : Scene, ISceneInspector
     public override void Draw()
     {
         viewport.Begin();
-        Raylib.ClearBackground(Color.Black);
+        Raylib.ClearBackground(Palette.Black);
         string message = "This\nis\ntext";
 
         // Draw Alignment Grid.
-        Raylib.DrawLine(320, 0, 320, 360, Color.Gray);
-        Raylib.DrawLine(0, 180, 640, 180, Color.Gray);
+        Raylib.DrawLine(320, 0, 320, 360, Palette.Gray);
+        Raylib.DrawLine(0, 180, 640, 180, Palette.Gray);
 
         // Draw Text.
         var combinations = Enum.GetValues<Alignment>()

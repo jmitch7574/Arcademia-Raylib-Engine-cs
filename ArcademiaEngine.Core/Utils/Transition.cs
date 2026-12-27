@@ -25,7 +25,7 @@ public static class Transition
         onMidpointReached = onMidpoint;
         timer = 0f;
         duration = Math.Max(0.05f, transitionDuration); // Prevent division by zero
-        overlayColor = color ?? Color.Black;
+        overlayColor = color ?? Palette.Black;
         hasTriggeredCallback = false;
 
         return true;

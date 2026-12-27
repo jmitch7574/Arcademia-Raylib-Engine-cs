@@ -3,6 +3,8 @@ using System.Numerics;
 using ArcademiaEngine.Core;
 using ArcademiaEngine.Core.Text;
 
+using ImGuiNET;
+
 using Raylib_cs;
 
 namespace ArcademiaEngine.Examples.Text;
@@ -10,7 +12,7 @@ namespace ArcademiaEngine.Examples.Text;
 /// <summary>
 /// Demonstration of all the engine's available text effects defined under <see cref="Core.Engine.Text.Modifiers"/>.
 /// </summary>
-public class ExampleTextEffects : Scene
+public class ExampleTextEffects : Scene, ISceneInspector
 {
     /// <summary>
     /// Font used within the scene on all text.
@@ -37,7 +39,7 @@ public class ExampleTextEffects : Scene
     /// </summary>
     private readonly Dictionary<string, string> items = new()
 {
-    {"Color:", "[color=#ff0000]red[/color] [color=#00ff00]green[/color] [color=#0000ff]blue[/color]"},
+    {"Color:", $"[color={Palette.Raylib.Red.ToHex()}]red[/color] [color={Palette.Raylib.Green.ToHex()}]green[/color] [color={Palette.Raylib.Blue.ToHex()}]blue[/color]"},
     {"Fade:", $"[fade InTime=0 OutTime={TransitionDuration}]Let there be fading[/fade]"},
     {"Glow:", "[glow Strength=1 radius=1.5]Shine!!! [color=#ff0000]all the colours!!![/color][/glow]"},
     {"Inheriting Glow:", "[rainbow][glow Strength=5 Radius=1.5 Inherit=true][color=#ffffff][outline color=#000000]The inheriting glow[/outline][/color][/glow][/rainbow]"},
@@ -71,16 +73,16 @@ public class ExampleTextEffects : Scene
         {
             FontSize = 20,
             Font = jersey,
-            Color = Color.Gray,
+            Color = Palette.White,
             HorizontalAlignment = Alignment.End,
             VerticalAlignment = Alignment.Middle
         };
-        rightTextSettings = leftTextSettings with { Color = Color.White, HorizontalAlignment = Alignment.Start };
+        rightTextSettings = leftTextSettings with { HorizontalAlignment = Alignment.Start };
 
         int currentY = 30;
 
-        int alignLeft = 150;
-        int alignRight = 160;
+        int alignLeft = 250;
+        int alignRight = 260;
 
         // Define some shorthand functions for positioning logic.
         void Increment() => currentY += 25;
@@ -103,12 +105,9 @@ public class ExampleTextEffects : Scene
 
     public override void Draw()
     {
-        Raylib.ClearBackground(Color.Black);
+        Raylib.ClearBackground(Palette.CornflowerBlue);
 
-        Raylib.BeginMode2D(new Camera2D
-        {
-            Zoom = 2
-        });
+        Raylib.BeginMode2D(GameCamera.CreateForRect(new Rectangle(0, 0, 768, 512), true));
 
         foreach (RichText textObject in textObjects)
         {
@@ -125,5 +124,17 @@ public class ExampleTextEffects : Scene
     protected override void Update()
     {
 
+    }
+
+    public void DrawInspector()
+    {
+        if (ImGui.Button("Reset Timer"))
+        {
+            foreach (RichText textObject in textObjects)
+            {
+                // Loop transition effects.
+                textObject.Lifetime = 0;
+            }
+        }
     }
 }

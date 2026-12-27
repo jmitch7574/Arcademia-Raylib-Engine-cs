@@ -39,8 +39,8 @@ public class TweenExample() : Scene("Tween Example")
         );
 
         unlimitedBounceTween.AddClip(
-            Color.Red,
-            Color.Green,
+            Palette.Raylib.Red,
+            Palette.Raylib.Green,
             Color.Lerp,
             Easings.OutCubic,
             v => unlimitedBounceColor = v
@@ -78,14 +78,14 @@ public class TweenExample() : Scene("Tween Example")
         Raylib.ClearBackground(new Color(100, 149, 237));
 
         Raylib.DrawCircleV(unlimitedBouncePosition, 5, unlimitedBounceColor);
-        ImmediateText.Draw($"Unlimited", new Vector2(-100, 50), new TextSettings { Color = Color.White, FontSize = 20, HorizontalAlignment = Alignment.Middle });
-        ImmediateText.Draw($"{unlimitedBounceCount}", new Vector2(-100, 80), new TextSettings { Color = Color.White, FontSize = 20, HorizontalAlignment = Alignment.Middle });
+        ImmediateText.Draw($"Unlimited", new Vector2(-100, 50), new TextSettings { Color = Palette.White, FontSize = 20, HorizontalAlignment = Alignment.Middle });
+        ImmediateText.Draw($"{unlimitedBounceCount}", new Vector2(-100, 80), new TextSettings { Color = Palette.White, FontSize = 20, HorizontalAlignment = Alignment.Middle });
 
-        Raylib.DrawCircleV(limitedBouncePosition, 5, Color.Yellow);
-        ImmediateText.Draw($"Limited", new Vector2(100, 50), new TextSettings { Color = Color.White, FontSize = 20, HorizontalAlignment = Alignment.Middle });
-        ImmediateText.Draw($"{limitedBounceCount} / 10", new Vector2(100, 80), new TextSettings { Color = Color.White, FontSize = 20, HorizontalAlignment = Alignment.Middle });
+        Raylib.DrawCircleV(limitedBouncePosition, 5, Palette.Raylib.Yellow);
+        ImmediateText.Draw($"Limited", new Vector2(100, 50), new TextSettings { Color = Palette.White, FontSize = 20, HorizontalAlignment = Alignment.Middle });
+        ImmediateText.Draw($"{limitedBounceCount} / 10", new Vector2(100, 80), new TextSettings { Color = Palette.White, FontSize = 20, HorizontalAlignment = Alignment.Middle });
 
-        Raylib.DrawLineV(new Vector2(-1000, 5f), new Vector2(1000, 5f), Color.White);
+        Raylib.DrawLineV(new Vector2(-1000, 5f), new Vector2(1000, 5f), Palette.White);
 
         Raylib.EndMode2D();
 

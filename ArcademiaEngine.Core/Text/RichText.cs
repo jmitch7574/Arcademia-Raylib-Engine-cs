@@ -27,7 +27,7 @@ public class RichText
     public Vector2 Position;
     public TextSettings Settings;
     public double Lifetime;
-    public Color Modulate = Color.White;
+    public Color Modulate = Palette.White;
 
     private static Texture2D glowTexture;
 
@@ -252,7 +252,7 @@ public class RichText
     {
         if (glowTexture.Id != 0) return;
 
-        Image image = Raylib.GenImageGradientRadial(64, 64, 0f, Color.White, new Color(255, 255, 255, 0));
+        Image image = Raylib.GenImageGradientRadial(64, 64, 0f, Palette.White, new Color(255, 255, 255, 0));
         glowTexture = Raylib.LoadTextureFromImage(image);
         Raylib.UnloadImage(image);
         Raylib.SetTextureFilter(glowTexture, TextureFilter.Bilinear);
